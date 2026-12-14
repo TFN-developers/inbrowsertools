@@ -7,6 +7,7 @@
 <style>
 :root{--orange:#FAB900;--gray:#373737;--blue:#00508C;--green:#2E7D32;--red:#B3262D;--bg:#242424;--card:#292929;--line:#444}
 *{box-sizing:border-box}
+html,body{overflow-x:auto;overflow-y:hidden}
 body{margin:0;font:14px/1.5 "Segoe UI",Arial,sans-serif;background:var(--gray);color:#eee}
 header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:2px solid var(--orange);padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 header h1{margin:0;font-size:18px;color:var(--orange)}
@@ -15,8 +16,7 @@ button,input,select{font:inherit}
 button{border:0;border-radius:5px;background:var(--orange);color:var(--gray);font-weight:700;padding:6px 11px;cursor:pointer}
 button.ghost{background:#555;color:#eee}
 button:disabled{opacity:.45;cursor:default}
-main{margin:0;padding:16px 16px 16px 12px;max-width:none}
-@media(min-width:1251px){main{padding-right:310px}}
+main{margin:0;padding:16px 320px 16px 12px;max-width:none;width:max-content;min-width:100vw}
 section{margin-bottom:22px}
 h2{font-size:16px;color:var(--orange);border-bottom:1px solid var(--line);padding-bottom:6px;margin:0 0 12px}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
@@ -24,9 +24,10 @@ h2{font-size:16px;color:var(--orange);border-bottom:1px solid var(--line);paddin
 .kt-funktion{background:var(--blue);color:#fff}
 .kt-robusthet{background:var(--red);color:#fff}
 .kt-förtroende{background:var(--green);color:#fff}
-.kolumner{display:grid;gap:12px;align-items:start;grid-template-columns:repeat(3,minmax(0,30%))}
-.kolumn>h3{font-size:13px;text-transform:uppercase;letter-spacing:1px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
-.kriterium{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:14px 16px;margin-bottom:12px}
+.kolumner{display:flex;gap:28px;align-items:flex-start;width:max-content}
+.kolumn{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+.kolumn>h3{flex-basis:100%;font-size:13px;text-transform:uppercase;letter-spacing:1px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+.kriterium{flex:0 0 340px;width:340px;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:14px 16px;margin-bottom:12px}
 .kriterium.urval{opacity:.45}
 .kriterium .head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;cursor:grab;padding:6px 10px;margin:-14px -16px 10px;border-top:4px solid transparent;border-radius:9px 9px 0 0}
 .kriterium.typ-funktion .head{border-top-color:var(--blue);background:#00508C26}
