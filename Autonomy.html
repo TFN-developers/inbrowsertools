@@ -12,7 +12,7 @@ header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:2px s
 header h1{margin:0;font-size:18px;color:var(--orange)}
 header .sub{font-size:12px;color:#aaa}
 button,input,select{font:inherit}
-button{border:0;border-radius:5px;background:var(--orange);color:var(--gray);font-weight:700;padding:8px 14px;cursor:pointer}
+button{border:0;border-radius:5px;background:var(--orange);color:var(--gray);font-weight:700;padding:6px 11px;cursor:pointer}
 button.ghost{background:#555;color:#eee}
 button:disabled{opacity:.45;cursor:default}
 main{max-width:1100px;margin:0 auto;padding:16px}
@@ -32,13 +32,13 @@ h2{font-size:16px;color:var(--orange);border-bottom:1px solid var(--line);paddin
 .inkl input{accent-color:var(--orange);width:15px;height:15px;margin:0}
 .ta-bort{padding:4px 9px;font-size:11px}
 .kriterium .beskrivning{font-size:12px;color:#bbb;margin:6px 0 10px}
-.kriterium .frågor{font-size:12px;color:#999;margin:0 0 0;padding-left:18px;max-height:0;opacity:0;visibility:hidden;overflow:hidden;transition:max-height .2s ease,opacity .15s ease,visibility 0s,margin 0s}
+.kriterium .frågor{font-size:12px;color:#999;margin:0 0 0;padding-left:18px;max-height:0;opacity:0;visibility:hidden;overflow:hidden;transition:max-height .25s ease,opacity .2s ease,visibility 0s,margin 0s}
 .kriterium .frågor li{margin-bottom:2px}
-.kriterium .head{cursor:help}
-.kriterium .head:hover ~ .frågor{max-height:260px;opacity:1;visibility:visible;margin:0 0 10px;transition:max-height .3s ease .6s,opacity .25s ease .6s,visibility 0s .6s,margin 0s .6s}
-.kriterium:focus-within .frågor{max-height:260px;opacity:1;visibility:visible;margin:0 0 10px;transition:max-height .3s ease,opacity .25s ease,visibility 0s,margin 0s}
+.kriterium.expanded .frågor{max-height:260px;opacity:1;visibility:visible;margin:0 0 10px}
+.info-knapp{padding:4px 8px;font-size:12px;line-height:1}
 .skala{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0}
-.skala label{display:flex;flex-direction:column;align-items:center;gap:4px;background:#1e1e1e;border:2px solid var(--line);border-radius:6px;padding:8px 4px;cursor:pointer;text-align:center;font-size:11px;transition:border-color .15s}
+.skala label{display:flex;flex-direction:column;align-items:center;gap:3px;background:#1e1e1e;border:2px solid var(--line);border-radius:6px;padding:6px 3px;cursor:pointer;text-align:center;font-size:10.5px;transition:border-color .15s}
+.skala .rad-rad{display:flex;align-items:center;gap:5px}
 .skala label:hover{border-color:#777}
 .skala input{accent-color:var(--orange);width:16px;height:16px;margin:0}
 .skala label.vald{border-color:var(--orange);background:#3a3320}
@@ -212,6 +212,16 @@ function byggKriterier(){
     const head = document.createElement('div'); head.className = 'head';
     head.innerHTML = `<span class="num">${String(i+1).padStart(2,'0')}</span><h3></h3><span class="krav-typ ${ktKlass}">${ktNamn}</span>`;
     head.querySelector('h3').textContent = k.namn;
+    const infoBtn = document.createElement('button');
+    infoBtn.type = 'button'; infoBtn.className = 'info-knapp ghost'; infoBtn.textContent = '📝';
+    infoBtn.title = 'Visa eller dölj beskrivande text';
+    infoBtn.setAttribute('aria-expanded', 'false');
+    infoBtn.setAttribute('aria-controls', 'frågor-' + i);
+    infoBtn.addEventListener('click', () => {
+      const open = box.classList.toggle('expanded');
+      infoBtn.setAttribute('aria-expanded', String(open));
+    });
+    head.append(infoBtn);
     const inkl = document.createElement('label'); inkl.className = 'inkl';
     const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = k.inkludera;
     cb.setAttribute('aria-label', 'Inkludera ' + k.namn + ' i rapporten');
@@ -233,7 +243,7 @@ function byggKriterier(){
       });
       head.append(bort);
     }
-    const beskrivning = document.createElement('ul'); beskrivning.className = 'frågor';
+    const beskrivning = document.createElement('ul'); beskrivning.className = 'frågor'; beskrivning.id = 'frågor-' + i;
     (k.frågor && k.frågor.length ? k.frågor : ['Inga beskrivande punkter.']).forEach(f => { const li = document.createElement('li'); li.textContent = f; beskrivning.append(li); });
     const skala = document.createElement('div'); skala.className = 'skala';
     SKALA.forEach(s => {
@@ -247,7 +257,8 @@ function byggKriterier(){
       });
       const nivå = document.createElement('span'); nivå.className = 'nivå'; nivå.textContent = s.n;
       const lbl = document.createElement('span'); lbl.textContent = s.label;
-      lab.append(rad, nivå, lbl); skala.append(lab);
+      const rr = document.createElement('span'); rr.className = 'rad-rad'; rr.append(rad, nivå);
+      lab.append(rr, lbl); skala.append(lab);
     });
     const viktRad = document.createElement('div'); viktRad.className = 'vikt-row';
     viktRad.innerHTML = `<label>Vikt (1–5):</label>`;
