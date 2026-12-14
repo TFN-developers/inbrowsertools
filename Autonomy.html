@@ -90,7 +90,7 @@ textarea{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--line);b
       <button id="sättAlla">Sätt alla till nivå 3</button>
       <button id="nollställ" class="ghost">Nollställ</button>
     </div>
-    <p style="font-size:12px;color:#999">Femgradig skala per kriterium: <b>1</b> fungerar inte · <b>2</b> koncept/testad i labb · <b>3</b> fungerar i begränsad miljö · <b>4</b> fungerar i realistisk miljö · <b>5</b> bevisat i verifierad verklighetstest. Varje kriterium är märkt med kravtyp: <span class="krav-typ kt-funktion">Funktion</span> <span class="krav-typ kt-robusthet">Robusthet</span> <span class="krav-typ kt-förtroende">Förtroende</span>. Bocka i <b>“I rapport”</b> för de utvärderingar som ska ingå – avbockade räknas inte med i totalsumman eller rapporten.</p>
+    <p style="font-size:12px;color:#999">Femgradig skala per kriterium: <b>1</b> fungerar inte · <b>2</b> koncept/testad i labb · <b>3</b> fungerar i begränsad miljö · <b>4</b> fungerar i realistisk miljö · <b>5</b> bevisat i verifierad verklighetstest. Varje kriterium är märkt med kravtyp: <span class="krav-typ kt-funktion">Funktion</span> <span class="krav-typ kt-robusthet">Robusthet</span> <span class="krav-typ kt-förtroende">Förtroende</span>. Bocka i <b>“I rapport”</b> för de utvärderingar som ska ingå – avbockade räknas inte med i totalsumman eller rapporten. <b>Vikt (1–5)</b> anger hur tungt ett kriterium väger i den viktade totalen – dra i reglaget så växlar profilen automatiskt till “Egen viktning”.</p>
   </section>
   <section id="kriterier"></section>
   <section>
@@ -264,10 +264,10 @@ function byggKriterier(){
     viktRad.innerHTML = `<label>Vikt (1–5):</label>`;
     const slider = document.createElement('input'); slider.type = 'range'; slider.min = 1; slider.max = 5; slider.step = 1; slider.value = k.vikt;
     slider.setAttribute('aria-label', 'Vikt för ' + k.namn);
-    slider.disabled = state.profil !== 'egen';
     slider.addEventListener('input', () => {
       if (k.extraId) { const e = state.extra.find(x => x.id === k.extraId); if (e) e.vikt = +slider.value; }
       else state.vikt[k.index] = +slider.value;
+      if (state.profil !== 'egen') { state.profil = 'egen'; $('profil').value = 'egen'; }
       spara(); bygg();
     });
     const viktVärde = document.createElement('span'); viktVärde.className = 'vikt-värde'; viktVärde.textContent = k.vikt;
@@ -310,7 +310,7 @@ function bygg(){
     const cb = box.querySelector('.inkl input'); if (cb) cb.checked = k.inkludera;
     box.querySelectorAll('.skala label').forEach((lab, j) => lab.classList.toggle('vald', k.nivå === SKALA[j].n));
     const slider = box.querySelector('input[type=range]');
-    if (slider) { slider.value = k.vikt; slider.disabled = state.profil !== 'egen'; }
+    if (slider) slider.value = k.vikt;
     const vv = box.querySelector('.vikt-värde'); if (vv) vv.textContent = k.vikt;
   });
   const t = viktadTotal();
