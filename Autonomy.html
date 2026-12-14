@@ -44,7 +44,6 @@ h2{font-size:16px;color:var(--orange);border-bottom:1px solid var(--line);paddin
 .kriterium .frågor{font-size:12px;color:#999;margin:0 0 0;padding-left:18px;max-height:0;opacity:0;visibility:hidden;overflow:hidden;transition:max-height .25s ease,opacity .2s ease,visibility 0s,margin 0s}
 .kriterium .frågor li{margin-bottom:2px}
 .kriterium.expanded .frågor{max-height:260px;opacity:1;visibility:visible;margin:0 0 10px}
-.info-knapp{padding:4px 8px;font-size:12px;line-height:1}
 .skala{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0}
 .skala label{display:flex;flex-direction:column;align-items:center;gap:3px;background:#1e1e1e;border:2px solid var(--line);border-radius:6px;padding:6px 3px;cursor:pointer;text-align:center;font-size:10.5px;transition:border-color .15s}
 .skala .rad-rad{display:flex;align-items:center;gap:5px}
@@ -267,16 +266,10 @@ function byggKriterier(){
     const head = document.createElement('div'); head.className = 'head';
     head.innerHTML = `<span class="num">${String(i+1).padStart(2,'0')}</span><h3></h3>`;
     head.querySelector('h3').textContent = k.namn;
-    const infoBtn = document.createElement('button');
-    infoBtn.type = 'button'; infoBtn.className = 'info-knapp ghost'; infoBtn.textContent = '📝';
-    infoBtn.title = 'Visa eller dölj beskrivande text';
-    infoBtn.setAttribute('aria-expanded', 'false');
-    infoBtn.setAttribute('aria-controls', 'frågor-' + i);
-    infoBtn.addEventListener('click', () => {
-      const open = box.classList.toggle('expanded');
-      infoBtn.setAttribute('aria-expanded', String(open));
+    head.addEventListener('click', e => {
+      if (e.target.closest('button,input,select,textarea,label')) return;
+      box.classList.toggle('expanded');
     });
-    head.append(infoBtn);
     const redBtn = document.createElement('button');
     redBtn.type = 'button'; redBtn.className = 'ghost ta-bort'; redBtn.textContent = '✏️';
     redBtn.title = 'Redigera utvärdering';
@@ -284,7 +277,7 @@ function byggKriterier(){
     redBtn.addEventListener('click', () => öppnaRedigering(k));
     head.append(redBtn);
     /* Drag-and-drop: hela titelraden är handtag */
-    head.title = 'Dra för att ändra ordning';
+    head.title = 'Klicka för att visa/dölj beskrivning · dra för att ändra ordning';
     box.draggable = true;
     box.addEventListener('dragstart', e => {
       if (e.target.closest('button,input,select,textarea,label')) { e.preventDefault(); return; }
