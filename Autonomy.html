@@ -28,7 +28,10 @@ h2{font-size:16px;color:var(--orange);border-bottom:1px solid var(--line);paddin
 .kolumn>h3{font-size:13px;text-transform:uppercase;letter-spacing:1px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
 .kriterium{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:14px 16px;margin-bottom:12px}
 .kriterium.urval{opacity:.45}
-.kriterium .head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;cursor:grab}
+.kriterium .head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;cursor:grab;padding:6px 10px;margin:-14px -16px 10px;border-top:4px solid transparent;border-radius:9px 9px 0 0}
+.kriterium.typ-funktion .head{border-top-color:var(--blue);background:#00508C26}
+.kriterium.typ-robusthet .head{border-top-color:var(--red);background:#B3262D26}
+.kriterium.typ-förtroende .head{border-top-color:var(--green);background:#2E7D3226}
 .kriterium.dragging{opacity:.5}
 .kriterium.drag-over-top{box-shadow:0 -3px 0 var(--orange)}
 .kriterium.drag-over-bottom{box-shadow:0 3px 0 var(--orange)}
@@ -242,12 +245,11 @@ function byggKriterier(){
     kolumner[kt] = kol;
   }
   allaKriterier().forEach((k, i) => {
-    const [ktNamn, ktKlass] = KT_LABEL[k.kt] || KT_LABEL.funktion;
     const box = document.createElement('div');
-    box.className = 'kriterium' + (k.inkludera ? '' : ' urval');
+    box.className = 'kriterium typ-' + (k.kt || 'funktion') + (k.inkludera ? '' : ' urval');
     box.dataset.key = k.key;
     const head = document.createElement('div'); head.className = 'head';
-    head.innerHTML = `<span class="num">${String(i+1).padStart(2,'0')}</span><h3></h3><span class="krav-typ ${ktKlass}">${ktNamn}</span>`;
+    head.innerHTML = `<span class="num">${String(i+1).padStart(2,'0')}</span><h3></h3>`;
     head.querySelector('h3').textContent = k.namn;
     const infoBtn = document.createElement('button');
     infoBtn.type = 'button'; infoBtn.className = 'info-knapp ghost'; infoBtn.textContent = '📝';
