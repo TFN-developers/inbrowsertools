@@ -57,8 +57,9 @@ h2{font-size:16px;color:var(--orange);border-bottom:1px solid var(--line);paddin
 .skala .nivå{font-weight:700;color:var(--orange);font-size:12px}
 .vikt-row{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
 .vikt-row label{font-size:12px;color:#aaa}
-.vikt-row input[type=range]{width:140px;accent-color:var(--orange)}
+.vikt-row input[type=range]{width:90px;accent-color:var(--orange)}
 .vikt-row .vikt-värde{font-weight:700;color:var(--orange);min-width:34px;text-align:right}
+.kommentar-btn{padding:4px 8px;font-size:12px;line-height:1}
 .kriterium .kommentar{width:100%;min-height:44px;margin-top:8px;background:#1e1e1e;color:#eee;border:1px solid var(--line);border-radius:6px;padding:7px 9px;font:inherit;font-size:12px;resize:vertical}
 #kritDialog label{display:flex;flex-direction:column;gap:5px;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#aaa;margin-bottom:10px}
 #kritDialog input[type=text],#kritDialog select,#kritDialog textarea{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--line);border-radius:5px;padding:7px 9px}
@@ -371,15 +372,27 @@ function byggKriterier(){
       spara(); bygg();
     });
     inkl.append(cb, document.createTextNode('I rapport'));
-    viktRad.append(slider, viktVärde, inkl);
+    const kommBtn = document.createElement('button');
+    kommBtn.type = 'button'; kommBtn.className = 'ghost kommentar-btn'; kommBtn.textContent = '💬';
+    kommBtn.title = 'Visa/dölj kommentar';
+    kommBtn.setAttribute('aria-expanded', String(!!(k.kommentar && k.kommentar.trim())));
+    kommBtn.setAttribute('aria-controls', 'komm-' + i);
     const komm = document.createElement('textarea');
-    komm.className = 'kommentar'; komm.placeholder = 'Kommentar…'; komm.value = k.kommentar || '';
+    komm.className = 'kommentar'; komm.id = 'komm-' + i; komm.placeholder = 'Kommentar…'; komm.value = k.kommentar || '';
+    komm.hidden = !(k.kommentar && k.kommentar.trim());
     komm.setAttribute('aria-label', 'Kommentar för ' + k.namn);
+    kommBtn.addEventListener('click', () => {
+      const visa = komm.hidden;
+      komm.hidden = !visa;
+      kommBtn.setAttribute('aria-expanded', String(visa));
+      if (visa) komm.focus();
+    });
     komm.addEventListener('input', () => {
       if (k.extraId) { const e = state.extra.find(x => x.id === k.extraId); if (e) e.kommentar = komm.value; }
       else state.kommentar[k.index] = komm.value;
       spara();
     });
+    viktRad.append(slider, viktVärde, inkl, kommBtn);
     box.append(head, beskrivning, skala, viktRad, komm);
     (kolumner[k.kt] || kolumner[state.kategorier[0] && state.kategorier[0].id] || värd).append(box);
   });
