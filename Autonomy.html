@@ -161,6 +161,7 @@ dialog select{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--li
     </label>
     <div class="toolbar">
       <button type="submit" id="kritSubmit">Lägg till</button>
+      <button type="button" id="taBortKrit" class="ghost" hidden style="background:#3a1414;color:#ff8080">Ta bort</button>
       <button type="button" id="avbrytNytt" class="ghost">Avbryt</button>
     </div>
   </form>
@@ -318,17 +319,7 @@ function byggKriterier(){
       dragKey = null;
       rensaDragOver(); spara(); byggKriterier(); bygg();
     });
-    const bort = document.createElement('button');
-    bort.type = 'button'; bort.className = 'ghost ta-bort'; bort.textContent = 'Ta bort';
-    bort.setAttribute('aria-label', 'Ta bort utvärdering ' + k.namn);
-    bort.addEventListener('click', () => {
-      if (!confirm('Ta bort "' + k.namn + '"?')) return;
-      if (k.extraId) state.extra = state.extra.filter(e => e.id !== k.extraId);
-      else if (!state.borttagna.includes(k.key)) state.borttagna.push(k.key);
-      if (Array.isArray(state.ordning)) state.ordning = state.ordning.filter(x => x !== k.key);
-      spara(); byggKriterier(); bygg();
-    });
-    head.append(bort);
+
     const beskrivning = document.createElement('ul'); beskrivning.className = 'frågor'; beskrivning.id = 'frågor-' + i;
     (k.frågor && k.frågor.length ? k.frågor : ['Inga beskrivande punkter.']).forEach(f => { const li = document.createElement('li'); li.textContent = f; beskrivning.append(li); });
     const skala = document.createElement('div'); skala.className = 'skala';
@@ -454,6 +445,7 @@ function öppnaLäggTill(){
   $('kritDialogTitel').textContent = 'Ny utvärdering';
   $('nyttKrit').reset();
   $('kritSubmit').textContent = 'Lägg till';
+  $('taBortKrit').hidden = true;
   $('kritDialog').showModal();
   $('nyNamn').focus();
 }
@@ -464,11 +456,24 @@ function öppnaRedigering(k){
   $('nyKt').value = k.kt || 'funktion';
   $('nyFrågor').value = (k.frågor || []).join('\n');
   $('kritSubmit').textContent = 'Spara ändringar';
+  $('taBortKrit').hidden = false;
   $('kritDialog').showModal();
   $('nyNamn').focus();
 }
 $('läggTillBtn').addEventListener('click', öppnaLäggTill);
 $('avbrytNytt').addEventListener('click', () => $('kritDialog').close());
+$('taBortKrit').addEventListener('click', () => {
+  if (!redigerar) return;
+  const k = allaKriterier().find(x => x.key === redigerar);
+  if (!k) return;
+  if (!confirm('Ta bort "' + k.namn + '"?')) return;
+  if (k.extraId) state.extra = state.extra.filter(e => e.id !== k.extraId);
+  else if (!state.borttagna.includes(k.key)) state.borttagna.push(k.key);
+  if (Array.isArray(state.ordning)) state.ordning = state.ordning.filter(x => x !== k.key);
+  redigerar = null;
+  $('kritDialog').close();
+  spara(); byggKriterier(); bygg();
+});
 $('kritDialog').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
 $('nyttKrit').addEventListener('submit', e => {
   e.preventDefault();
