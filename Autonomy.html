@@ -28,7 +28,10 @@ h2{font-size:16px;color:var(--orange);border-bottom:1px solid var(--line);paddin
 .kolumn>h3{font-size:13px;text-transform:uppercase;letter-spacing:1px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
 .kriterium{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:14px 16px;margin-bottom:12px}
 .kriterium.urval{opacity:.45}
-.kriterium .head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.kriterium .head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;cursor:grab}
+.kriterium.dragging{opacity:.5}
+.kriterium.drag-over-top{box-shadow:0 -3px 0 var(--orange)}
+.kriterium.drag-over-bottom{box-shadow:0 3px 0 var(--orange)}
 .kriterium .num{font-size:12px;color:var(--orange);font-weight:700;min-width:24px}
 .kriterium h3{margin:0;font-size:15px}
 .inkl{display:flex;align-items:center;gap:5px;margin-left:auto;font-size:11px;color:#aaa;cursor:pointer;user-select:none}
@@ -208,6 +211,8 @@ try {
 } catch(e) {}
 function spara(){ try { localStorage.setItem(behåll, JSON.stringify({...state, anteckningar:$('anteckningar').value})); } catch(e) {} }
 const uid = () => (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Date.now() + '-' + Math.random();
+let dragKey = null;
+function rensaDragOver(){ document.querySelectorAll('.drag-over-top,.drag-over-bottom').forEach(el => el.classList.remove('drag-over-top','drag-over-bottom')); }
 /* Sammanställd lista: 12 standard + egna, i sparad ordning. Nyckel: 's'+i för standard, 'e'+id för egna. */
 function allaKriterier(){
   const ut = KRITERIER.map((k, i) => {
@@ -224,13 +229,7 @@ function allaKriterier(){
   }
   return ut;
 }
-function flytta(key, riktning){
-  if (!Array.isArray(state.ordning)) state.ordning = allaKriterier().map(k => k.key);
-  const i = state.ordning.indexOf(key), j = i + riktning;
-  if (i < 0 || j < 0 || j >= state.ordning.length) return;
-  const t = state.ordning[i]; state.ordning[i] = state.ordning[j]; state.ordning[j] = t;
-  spara(); byggKriterier(); bygg();
-}
+
 function byggKriterier(){
   const värd = $('kriterier'); värd.innerHTML = '';
   const kolumner = {};
@@ -276,16 +275,40 @@ function byggKriterier(){
     redBtn.setAttribute('aria-label', 'Redigera ' + k.namn);
     redBtn.addEventListener('click', () => öppnaRedigering(k));
     head.append(redBtn);
-    const upp = document.createElement('button');
-    upp.type = 'button'; upp.className = 'ghost ta-bort'; upp.textContent = '▲';
-    upp.title = 'Flytta upp'; upp.setAttribute('aria-label', 'Flytta ' + k.namn + ' uppåt');
-    upp.addEventListener('click', () => flytta(k.key, -1));
-    head.append(upp);
-    const ner = document.createElement('button');
-    ner.type = 'button'; ner.className = 'ghost ta-bort'; ner.textContent = '▼';
-    ner.title = 'Flytta ner'; ner.setAttribute('aria-label', 'Flytta ' + k.namn + ' nedåt');
-    ner.addEventListener('click', () => flytta(k.key, 1));
-    head.append(ner);
+    /* Drag-and-drop: hela titelraden är handtag */
+    head.title = 'Dra för att ändra ordning';
+    box.draggable = true;
+    box.addEventListener('dragstart', e => {
+      if (e.target.closest('button,input,select,textarea,label')) { e.preventDefault(); return; }
+      dragKey = k.key;
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', k.key);
+      box.classList.add('dragging');
+    });
+    box.addEventListener('dragend', () => { box.classList.remove('dragging'); rensaDragOver(); });
+    box.addEventListener('dragover', e => {
+      if (!dragKey || dragKey === k.key) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      const r = box.getBoundingClientRect();
+      const efter = (e.clientY - r.top) > r.height / 2;
+      box.classList.toggle('drag-over-bottom', efter);
+      box.classList.toggle('drag-over-top', !efter);
+    });
+    box.addEventListener('dragleave', () => box.classList.remove('drag-over-top', 'drag-over-bottom'));
+    box.addEventListener('drop', e => {
+      e.preventDefault();
+      if (!dragKey || dragKey === k.key) return;
+      const r = box.getBoundingClientRect();
+      const efter = (e.clientY - r.top) > r.height / 2;
+      if (!Array.isArray(state.ordning)) state.ordning = allaKriterier().map(x => x.key);
+      state.ordning = state.ordning.filter(x => x !== dragKey);
+      let idx = state.ordning.indexOf(k.key);
+      if (efter) idx++;
+      state.ordning.splice(idx, 0, dragKey);
+      dragKey = null;
+      rensaDragOver(); spara(); byggKriterier(); bygg();
+    });
     if (k.extraId) {
       const bort = document.createElement('button');
       bort.type = 'button'; bort.className = 'ghost ta-bort'; bort.textContent = 'Ta bort';
