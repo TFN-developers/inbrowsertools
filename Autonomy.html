@@ -447,6 +447,26 @@ function fyllPlatser(){
   const sist = document.createElement('option'); sist.value = 'sist'; sist.textContent = 'Sist i listan'; sist.selected = true; sel.append(sist);
 }
 /* Inline-redigering: dubbelklick på titelraden gör namn, punkter och typ redigerbara direkt på kortet. */
+function görRedigerbar(li){
+  li.contentEditable = 'true';
+  li.addEventListener('keydown', ev => {
+    if (ev.key === 'Enter') {
+      ev.preventDefault();
+      const ny = document.createElement('li');
+      görRedigerbar(ny);
+      li.after(ny);
+      ny.focus();
+      const r = document.createRange(); r.selectNodeContents(ny); r.collapse(true);
+      const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    }
+    if (ev.key === 'Backspace' && !li.textContent.trim()) {
+      ev.preventDefault();
+      const föregående = li.previousElementSibling;
+      li.remove();
+      if (föregående) föregående.focus();
+    }
+  });
+}
 function startaRedigering(box, k, head, beskrivning, viktRad){
   if (box.classList.contains('redigerar')) return;
   box.classList.add('redigerar', 'expanded');
@@ -466,10 +486,7 @@ function startaRedigering(box, k, head, beskrivning, viktRad){
   ktLabel.style.cssText = 'font-size:12px;color:#aaa;display:flex;gap:6px;align-items:center';
   ktLabel.append(document.createTextNode('Typ:'), ktSel);
   viktRad.append(ktLabel);
-  beskrivning.querySelectorAll('li').forEach(li => {
-    li.contentEditable = 'true';
-    li.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); li.blur(); } });
-  });
+  beskrivning.querySelectorAll('li').forEach(görRedigerbar);
   function sparaRedigering(){
     if (!box.classList.contains('redigerar')) return;
     box.classList.remove('redigerar');
