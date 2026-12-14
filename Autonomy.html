@@ -87,7 +87,8 @@ dialog select{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--li
 <body>
 <header>
   <h1>Autonomiutvärdering</h1>
-  <button id="kuggBtn" class="ghost" aria-haspopup="dialog" aria-expanded="false" aria-controls="inställningar" title="Inställningar (profil)" aria-label="Inställningar">⚙️</button>
+  <button id="kuggBtn" class="ghost" aria-haspopup="dialog" aria-controls="inställningar" title="Inställningar (profil)" aria-label="Inställningar">⚙️</button>
+  <button id="infoBtn" class="ghost" aria-haspopup="dialog" aria-controls="hjälpDialog" title="Förklaring: skala, kravtyper, urval & vikt" aria-label="Förklaring">ℹ️</button>
   <span class="sub">femgradig skala · viktning per användningsfall · välj vad som ska ingå i rapporten</span>
 </header>
 <dialog id="inställningar">
@@ -109,11 +110,10 @@ dialog select{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--li
   </form>
 </dialog>
 <main>
-  <section aria-label="Förklaring">
-    <div class="toolbar">
-      <button id="skalaInfoBtn" class="ghost" aria-expanded="false" aria-controls="skalaInfo">ℹ️ Förklaring: skala, kravtyper, urval &amp; vikt</button>
-    </div>
-    <div id="skalaInfo" hidden style="font-size:12px;color:#999">
+<dialog id="hjälpDialog">
+  <form method="dialog">
+    <h2>Förklaring: skala, kravtyper, urval &amp; vikt</h2>
+<div style="font-size:12px;color:#999">
       <p>Femgradig skala per kriterium. Varje kriterium är märkt med kravtyp (färgkodad titelrad): <span class="krav-typ kt-funktion">Funktion</span> <span class="krav-typ kt-robusthet">Robusthet</span> <span class="krav-typ kt-förtroende">Förtroende</span>. Bocka i <b>“I rapport”</b> för de utvärderingar som ska ingå – avbockade räknas inte med i totalsumman eller rapporten. <b>Vikt (1–5)</b> anger hur tungt ett kriterium väger i den viktade totalen – dra i reglaget så växlar profilen automatiskt till “Egen viktning”. Dubbelklicka på ett kriterium för att redigera det; dra titelraden för att ändra ordning.</p>
       <table class="skala-tabell">
         <thead><tr><th>Nivå</th><th>Tolkning</th><th>Exempel</th></tr></thead>
@@ -126,8 +126,9 @@ dialog select{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--li
         </tbody>
       </table>
       <p style="margin-top:8px">Nivå 3 vs 4 skiljs åt av sim-to-real-gapet: simulering fångar inte alla verkliga störningar (väder, sensorer, fördröjningar).</p>
-    </div>
-  </section>
+        <div class="toolbar" style="margin-top:12px"><button class="ghost">Stäng</button></div>
+  </form>
+</dialog>
   <section aria-label="Utvärderingskriterier">
     <div id="kriterier" class="kolumner"></div>
   </section>
@@ -430,11 +431,8 @@ function appliceraProfil(){
 }
 $('profil').value = state.profil;
 $('profil').addEventListener('change', e => { state.profil = e.target.value; appliceraProfil(); });
-$('skalaInfoBtn').addEventListener('click', () => {
-  const p = $('skalaInfo'); const visa = p.hidden;
-  p.hidden = !visa;
-  $('skalaInfoBtn').setAttribute('aria-expanded', String(visa));
-});
+$('infoBtn').addEventListener('click', () => $('hjälpDialog').showModal());
+$('hjälpDialog').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
 $('kuggBtn').addEventListener('click', () => {
   $('inställningar').showModal();
   $('kuggBtn').setAttribute('aria-expanded', 'true');
