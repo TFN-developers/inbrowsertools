@@ -103,6 +103,9 @@ textarea{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--line);b
             <option value="förtroende">Förtroendekrav</option>
           </select>
         </label>
+        <label>Placering i listan
+          <select id="nyPlats"></select>
+        </label>
         <label>Beskrivande punkter (en per rad)
           <textarea id="nyFrågor" placeholder="Första punkten&#10;Andra punkten"></textarea>
         </label>
@@ -175,7 +178,7 @@ const PROFIL_VIKTER = {
   balanserad:[2,2,2,2,2,2,2,2,2,2,2,2],
   egen:      null
 };
-const state = {nivå:Array(12).fill(0), vikt:Array(12).fill(2), inkludera:Array(12).fill(true), extra:[], profil:'fysisk'};
+const state = {nivå:Array(12).fill(0), vikt:Array(12).fill(2), inkludera:Array(12).fill(true), extra:[], ordning:null, override:{}, profil:'fysisk'};
 const $ = id => document.getElementById(id);
 const behåll = 'autonomi-v1';
 try {
@@ -184,17 +187,36 @@ try {
     state.nivå = sparad.nivå; state.vikt = sparad.vikt || Array(12).fill(2);
     if (Array.isArray(sparad.inkludera) && sparad.inkludera.length === 12) state.inkludera = sparad.inkludera;
     if (Array.isArray(sparad.extra)) state.extra = sparad.extra.filter(e => e && e.id && e.namn);
+    if (Array.isArray(sparad.ordning)) state.ordning = sparad.ordning;
+    if (sparad.override && typeof sparad.override === 'object') state.override = sparad.override;
     if (sparad.profil) state.profil = sparad.profil;
     if (sparad.anteckningar) $('anteckningar').value = sparad.anteckningar;
   }
 } catch(e) {}
 function spara(){ try { localStorage.setItem(behåll, JSON.stringify({...state, anteckningar:$('anteckningar').value})); } catch(e) {} }
 const uid = () => (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Date.now() + '-' + Math.random();
-/* Sammanställd lista: 12 standard + egna. */
+/* Sammanställd lista: 12 standard + egna, i sparad ordning. Nyckel: 's'+i för standard, 'e'+id för egna. */
 function allaKriterier(){
-  const ut = KRITERIER.map((k, i) => ({namn:k.namn, frågor:k.frågor, kt:KATEGORI[i], nivå:state.nivå[i], vikt:state.vikt[i], inkludera:state.inkludera[i], index:i}));
-  for (const e of state.extra) ut.push({namn:e.namn, frågor:e.frågor, kt:e.kt, nivå:e.nivå, vikt:e.vikt, inkludera:e.inkludera, extraId:e.id});
+  const ut = KRITERIER.map((k, i) => {
+    const o = state.override[i] || {};
+    return {key:'s'+i, namn:o.namn !== undefined ? o.namn : k.namn, frågor:o.frågor !== undefined ? o.frågor : k.frågor, kt:o.kt || KATEGORI[i], nivå:state.nivå[i], vikt:state.vikt[i], inkludera:state.inkludera[i], index:i};
+  });
+  for (const e of state.extra) ut.push({key:'e'+e.id, namn:e.namn, frågor:e.frågor, kt:e.kt, nivå:e.nivå, vikt:e.vikt, inkludera:e.inkludera, extraId:e.id});
+  if (Array.isArray(state.ordning)) {
+    const ord = state.ordning;
+    ut.sort((a, b) => {
+      const ia = ord.indexOf(a.key), ib = ord.indexOf(b.key);
+      return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
+    });
+  }
   return ut;
+}
+function flytta(key, riktning){
+  if (!Array.isArray(state.ordning)) state.ordning = allaKriterier().map(k => k.key);
+  const i = state.ordning.indexOf(key), j = i + riktning;
+  if (i < 0 || j < 0 || j >= state.ordning.length) return;
+  const t = state.ordning[i]; state.ordning[i] = state.ordning[j]; state.ordning[j] = t;
+  spara(); byggKriterier(); bygg();
 }
 function byggKriterier(){
   const värd = $('kriterier'); värd.innerHTML = '';
@@ -225,6 +247,22 @@ function byggKriterier(){
     });
     inkl.append(cb, document.createTextNode('I rapport'));
     head.append(inkl);
+    const redBtn = document.createElement('button');
+    redBtn.type = 'button'; redBtn.className = 'ghost ta-bort'; redBtn.textContent = '✏️';
+    redBtn.title = 'Redigera utvärdering';
+    redBtn.setAttribute('aria-label', 'Redigera ' + k.namn);
+    redBtn.addEventListener('click', () => öppnaRedigering(k));
+    head.append(redBtn);
+    const upp = document.createElement('button');
+    upp.type = 'button'; upp.className = 'ghost ta-bort'; upp.textContent = '▲';
+    upp.title = 'Flytta upp'; upp.setAttribute('aria-label', 'Flytta ' + k.namn + ' uppåt');
+    upp.addEventListener('click', () => flytta(k.key, -1));
+    head.append(upp);
+    const ner = document.createElement('button');
+    ner.type = 'button'; ner.className = 'ghost ta-bort'; ner.textContent = '▼';
+    ner.title = 'Flytta ner'; ner.setAttribute('aria-label', 'Flytta ' + k.namn + ' nedåt');
+    ner.addEventListener('click', () => flytta(k.key, 1));
+    head.append(ner);
     if (k.extraId) {
       const bort = document.createElement('button');
       bort.type = 'button'; bort.className = 'ghost ta-bort'; bort.textContent = 'Ta bort';
@@ -232,6 +270,7 @@ function byggKriterier(){
       bort.addEventListener('click', () => {
         if (!confirm('Ta bort "' + k.namn + '"?')) return;
         state.extra = state.extra.filter(e => e.id !== k.extraId);
+        if (Array.isArray(state.ordning)) state.ordning = state.ordning.filter(x => x !== 'e' + k.extraId);
         spara(); byggKriterier(); bygg();
       });
       head.append(bort);
@@ -332,24 +371,70 @@ $('nollställ').addEventListener('click', () => {
   $('anteckningar').value = ''; spara(); byggKriterier(); bygg();
 });
 $('anteckningar').addEventListener('input', () => { spara(); bygg(); });
+let redigerar = null;
+function fyllPlatser(){
+  const sel = $('nyPlats'); sel.innerHTML = '';
+  const först = document.createElement('option'); först.value = 'först'; först.textContent = 'Först i listan'; sel.append(först);
+  allaKriterier().forEach(k => { const o = document.createElement('option'); o.value = k.key; o.textContent = 'Efter: ' + k.namn; sel.append(o); });
+  const sist = document.createElement('option'); sist.value = 'sist'; sist.textContent = 'Sist i listan'; sist.selected = true; sel.append(sist);
+}
+function öppnaRedigering(k){
+  redigerar = k.key;
+  $('nyNamn').value = k.namn;
+  $('nyKt').value = k.kt;
+  $('nyFrågor').value = (k.frågor || []).join('\n');
+  $('nyPlats').disabled = true;
+  $('nyttKrit').querySelector('button[type=submit]').textContent = 'Spara ändringar';
+  $('nyttKritBox').hidden = false;
+  $('nyNamn').focus();
+}
+function avslutaFormulär(){
+  redigerar = null;
+  $('nyttKrit').reset();
+  $('nyPlats').disabled = false;
+  $('nyttKrit').querySelector('button[type=submit]').textContent = 'Lägg till';
+  $('nyttKritBox').hidden = true;
+}
 $('läggTillBtn').addEventListener('click', () => {
+  redigerar = null; fyllPlatser();
+  $('nyPlats').disabled = false;
+  $('nyttKrit').querySelector('button[type=submit]').textContent = 'Lägg till';
   const box = $('nyttKritBox'); box.hidden = !box.hidden;
   if (!box.hidden) $('nyNamn').focus();
 });
-$('avbrytNytt').addEventListener('click', () => { $('nyttKritBox').hidden = true; $('läggTillBtn').focus(); });
+$('avbrytNytt').addEventListener('click', () => { avslutaFormulär(); $('läggTillBtn').focus(); });
 $('nyttKrit').addEventListener('submit', e => {
   e.preventDefault();
   const namn = $('nyNamn').value.trim();
   if (!namn) return;
   const frågor = $('nyFrågor').value.split('\n').map(s => s.trim()).filter(Boolean);
-  state.extra.push({id:uid(), namn, kt:$('nyKt').value, frågor, nivå:0, vikt:2, inkludera:true});
-  $('nyttKrit').reset(); $('nyttKritBox').hidden = true;
-  spara(); byggKriterier(); bygg(); $('läggTillBtn').focus();
+  const kt = $('nyKt').value;
+  if (redigerar) {
+    if (redigerar.startsWith('s')) state.override[+redigerar.slice(1)] = {namn, kt, frågor};
+    else {
+      const ex = state.extra.find(x => 'e' + x.id === redigerar);
+      if (ex) { ex.namn = namn; ex.kt = kt; ex.frågor = frågor; }
+    }
+  } else {
+    const id = uid(), nyKey = 'e' + id;
+    state.extra.push({id, namn, kt, frågor, nivå:0, vikt:2, inkludera:true});
+    if (!Array.isArray(state.ordning)) state.ordning = allaKriterier().map(k => k.key).filter(x => x !== nyKey);
+    state.ordning = state.ordning.filter(x => x !== nyKey);
+    const plats = $('nyPlats').value;
+    if (plats === 'först') state.ordning.unshift(nyKey);
+    else if (plats === 'sist') state.ordning.push(nyKey);
+    else {
+      const idx = state.ordning.indexOf(plats);
+      state.ordning.splice(idx < 0 ? state.ordning.length : idx + 1, 0, nyKey);
+    }
+  }
+  avslutaFormulär(); spara(); byggKriterier(); bygg(); $('läggTillBtn').focus();
 });
 $('exportera').addEventListener('click', () => {
   const alla = allaKriterier();
   const data = { verktyg:'Autonomiutvärdering', datum:new Date().toISOString(), profil:state.profil,
     viktadTotal:+viktadTotal().toFixed(3), anteckningar:$('anteckningar').value,
+    ordning:state.ordning, override:state.override,
     rapport:$('rapportText').textContent,
     kriterier: alla.map((k, i) => ({nummer:i+1, namn:k.namn, kravtyp:k.kt, nivå:k.nivå, vikt:k.vikt, iRapport:k.inkludera, eget:!!k.extraId})) };
   const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
@@ -369,6 +454,8 @@ $('fil').addEventListener('change', async () => {
     state.vikt = std.map(k => k.vikt || 2);
     state.inkludera = std.map(k => k.iRapport !== false);
     state.extra = d.kriterier.filter(k => k.eget).map(k => ({id:uid(), namn:k.namn, kt:k.kravtyp || 'funktion', frågor:[], nivå:k.nivå || 0, vikt:k.vikt || 2, inkludera:k.iRapport !== false}));
+    if (Array.isArray(d.ordning)) state.ordning = d.ordning;
+    if (d.override && typeof d.override === 'object') state.override = d.override;
     state.profil = d.profil || 'egen'; $('profil').value = state.profil;
     $('anteckningar').value = d.anteckningar || '';
     spara(); byggKriterier(); bygg();
