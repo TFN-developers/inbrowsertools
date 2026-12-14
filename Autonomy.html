@@ -74,26 +74,37 @@ h2{font-size:16px;color:var(--orange);border-bottom:1px solid var(--line);paddin
 .nivå-beskrivning{font-size:12px;color:#bbb;margin-top:6px}
 .åtgärd{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 textarea{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--line);border-radius:6px;padding:8px;font:inherit;min-height:60px}
+dialog{border:1px solid var(--orange);border-radius:9px;background:var(--bg);color:#eee;padding:18px;width:min(420px,calc(100vw - 40px))}
+dialog::backdrop{background:#000a}
+dialog h2{margin-top:0}
+dialog select{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--line);border-radius:5px;padding:7px 9px}
 @media(max-width:720px){.skala{grid-template-columns:repeat(5,1fr)}.skala label{font-size:9px;padding:6px 2px}}
 </style>
 </head>
 <body>
 <header>
   <h1>Autonomiutvärdering</h1>
+  <button id="kuggBtn" class="ghost" aria-haspopup="dialog" aria-expanded="false" aria-controls="inställningar" title="Inställningar (profil)" aria-label="Inställningar">⚙️</button>
   <span class="sub">femgradig skala · viktning per användningsfall · välj vad som ska ingå i rapporten</span>
 </header>
+<dialog id="inställningar">
+  <form method="dialog">
+    <h2>Inställningar</h2>
+    <label style="display:flex;flex-direction:column;gap:6px;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#aaa">Profil
+      <select id="profil">
+        <option value="fysisk">Fysisk miljö (robotik/fordon) – robusthet & säkerhet väger tyngst</option>
+        <option value="digital">Digital miljö – uppdrag & kommunikation väger tyngst</option>
+        <option value="balanserad">Balanserad – alla kriterier lika</option>
+        <option value="egen">Egen viktning – justera varje kriterium nedan</option>
+      </select>
+    </label>
+    <div class="toolbar" style="margin-top:14px"><button class="ghost">Stäng</button></div>
+  </form>
+</dialog>
 <main>
   <section>
     <h2>Användningsfall och viktning</h2>
     <div class="toolbar">
-      <label style="font-size:12px;color:#aaa">Profil:
-        <select id="profil">
-          <option value="fysisk">Fysisk miljö (robotik/fordon) – robusthet & säkerhet väger tyngst</option>
-          <option value="digital">Digital miljö – uppdrag & kommunikation väger tyngst</option>
-          <option value="balanserad">Balanserad – alla kriterier lika</option>
-          <option value="egen">Egen viktning – justera varje kriterium nedan</option>
-        </select>
-      </label>
       <button id="sättAlla">Sätt alla till nivå 3</button>
       <button id="nollställ" class="ghost">Nollställ</button>
     </div>
@@ -413,6 +424,12 @@ $('skalaInfoBtn').addEventListener('click', () => {
   p.hidden = !visa;
   $('skalaInfoBtn').setAttribute('aria-expanded', String(visa));
 });
+$('kuggBtn').addEventListener('click', () => {
+  $('inställningar').showModal();
+  $('kuggBtn').setAttribute('aria-expanded', 'true');
+});
+$('inställningar').addEventListener('close', () => $('kuggBtn').setAttribute('aria-expanded', 'false'));
+$('inställningar').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
 $('sättAlla').addEventListener('click', () => {
   state.nivå = Array(12).fill(3);
   state.extra.forEach(e => e.nivå = 3);
