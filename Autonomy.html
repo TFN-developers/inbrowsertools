@@ -461,6 +461,20 @@ function renderKatList(){
     namn.addEventListener('change', () => { kat.namn = namn.value.trim() || kat.namn; spara(); fyllKtSelect(); byggKriterier(); bygg(); });
     const färg = document.createElement('input'); färg.type = 'color'; färg.value = kat.färg; färg.setAttribute('aria-label', 'Kategori-färg');
     färg.addEventListener('change', () => { kat.färg = färg.value; spara(); byggKriterier(); bygg(); });
+    const upp = document.createElement('button'); upp.type = 'button'; upp.className = 'ghost'; upp.textContent = '▲'; upp.title = 'Flytta upp';
+    upp.addEventListener('click', () => {
+      const i = state.kategorier.findIndex(x => x.id === kat.id);
+      if (i <= 0) return;
+      const t = state.kategorier[i-1]; state.kategorier[i-1] = state.kategorier[i]; state.kategorier[i] = t;
+      spara(); renderKatList(); fyllKtSelect(); byggKriterier(); bygg();
+    });
+    const ner = document.createElement('button'); ner.type = 'button'; ner.className = 'ghost'; ner.textContent = '▼'; ner.title = 'Flytta ner';
+    ner.addEventListener('click', () => {
+      const i = state.kategorier.findIndex(x => x.id === kat.id);
+      if (i < 0 || i >= state.kategorier.length - 1) return;
+      const t = state.kategorier[i+1]; state.kategorier[i+1] = state.kategorier[i]; state.kategorier[i] = t;
+      spara(); renderKatList(); fyllKtSelect(); byggKriterier(); bygg();
+    });
     const bort = document.createElement('button'); bort.type = 'button'; bort.className = 'ghost'; bort.textContent = 'Ta bort';
     bort.addEventListener('click', () => {
       if (state.kategorier.length <= 1) { alert('Minst en kategori måste finnas kvar.'); return; }
@@ -470,7 +484,7 @@ function renderKatList(){
       for (const i of Object.keys(state.override)) if (state.override[i].kt === kat.id) state.override[i].kt = state.kategorier[0].id;
       spara(); renderKatList(); fyllKtSelect(); byggKriterier(); bygg();
     });
-    rad.append(namn, färg, bort);
+    rad.append(namn, färg, upp, ner, bort);
     värd.append(rad);
   });
 }
@@ -494,6 +508,7 @@ function öppnaLäggTill(){
   $('kritSubmit').textContent = 'Lägg till';
   $('taBortKrit').hidden = true;
   $('kritDialog').showModal();
+  fyllKtSelect();
   $('nyNamn').focus();
 }
 function öppnaRedigering(k){
@@ -506,6 +521,8 @@ function öppnaRedigering(k){
   $('kritSubmit').textContent = 'Spara ändringar';
   $('taBortKrit').hidden = false;
   $('kritDialog').showModal();
+  fyllKtSelect();
+  $('nyKt').value = (state.kategorier.some(x => x.id === k.kt) ? k.kt : state.kategorier[0].id);
   $('nyNamn').focus();
 }
 $('läggTillBtn').addEventListener('click', öppnaLäggTill);
