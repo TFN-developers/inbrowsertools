@@ -7,8 +7,9 @@
 <style>
 :root{--orange:#FAB900;--gray:#373737;--blue:#00508C;--green:#2E7D32;--red:#B3262D;--bg:#242424;--card:#292929;--line:#444}
 *{box-sizing:border-box}
-html,body{overflow-x:auto;overflow-y:auto}
+html,body{height:100%;overflow:hidden}
 body{margin:0;font:14px/1.5 "Segoe UI",Arial,sans-serif;background:var(--gray);color:#eee}
+#vy{position:fixed;inset:0;overflow-x:auto;overflow-y:auto}
 header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:2px solid var(--orange);padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 header h1{margin:0;font-size:18px;color:var(--orange)}
 header .sub{font-size:12px;color:#aaa}
@@ -81,6 +82,7 @@ dialog select{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--li
 </style>
 </head>
 <body>
+<div id="vy">
 <header>
   <h1>Autonomiutvärdering</h1>
   <button id="kuggBtn" class="ghost" aria-haspopup="dialog" aria-controls="inställningar" title="Inställningar (profil)" aria-label="Inställningar">⚙️</button>
