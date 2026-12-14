@@ -353,16 +353,16 @@ function byggKriterier(){
       lab.append(rr, lbl); skala.append(lab);
     });
     const viktRad = document.createElement('div'); viktRad.className = 'vikt-row';
-    viktRad.innerHTML = `<label>Vikt (1–5):</label>`;
+    viktRad.innerHTML = `<label>Vikt: <span class="vikt-värde">${k.vikt}</span></label>`;
     const slider = document.createElement('input'); slider.type = 'range'; slider.min = 1; slider.max = 5; slider.step = 1; slider.value = k.vikt;
     slider.setAttribute('aria-label', 'Vikt för ' + k.namn);
     slider.addEventListener('input', () => {
       if (k.extraId) { const e = state.extra.find(x => x.id === k.extraId); if (e) e.vikt = +slider.value; }
       else state.vikt[k.index] = +slider.value;
       if (state.profil !== 'egen') { state.profil = 'egen'; $('profil').value = 'egen'; }
+      viktRad.querySelector('.vikt-värde').textContent = slider.value;
       spara(); bygg();
     });
-    const viktVärde = document.createElement('span'); viktVärde.className = 'vikt-värde'; viktVärde.textContent = k.vikt;
     const inkl = document.createElement('label'); inkl.className = 'inkl';
     const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = k.inkludera;
     cb.setAttribute('aria-label', 'Inkludera ' + k.namn + ' i rapporten');
@@ -392,7 +392,7 @@ function byggKriterier(){
       else state.kommentar[k.index] = komm.value;
       spara();
     });
-    viktRad.append(slider, viktVärde, inkl, kommBtn);
+    viktRad.append(slider, inkl, kommBtn);
     box.append(head, beskrivning, skala, viktRad, komm);
     (kolumner[k.kt] || kolumner[state.kategorier[0] && state.kategorier[0].id] || värd).append(box);
   });
