@@ -60,7 +60,7 @@ h2{font-size:16px;color:var(--orange);border-bottom:1px solid var(--line);paddin
 .nytt-krit label{display:flex;flex-direction:column;gap:5px;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#aaa;margin-bottom:10px}
 .nytt-krit input[type=text],.nytt-krit select,.nytt-krit textarea{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--line);border-radius:5px;padding:7px 9px}
 .nytt-krit textarea{min-height:70px}
-#rapportText{background:#1e1e1e;border:1px solid var(--line);border-radius:6px;padding:12px;font:12px/1.6 Consolas,"Courier New",monospace;white-space:pre-wrap;max-height:320px;overflow:auto;color:#ddd}
+#rapportVisa{background:#1e1e1e;border:1px solid var(--line);border-radius:6px;padding:12px;font:12px/1.6 Consolas,"Courier New",monospace;white-space:pre-wrap;max-height:50vh;overflow:auto;color:#ddd;margin:0}
 #resultat{position:fixed;z-index:25;top:64px;right:12px;width:272px;background:var(--bg);border:1px solid var(--orange);border-radius:9px;padding:12px 14px;box-shadow:0 8px 30px #000a}
 #resultat .inner{max-width:none;margin:0}
 @media(max-width:1250px){
@@ -145,22 +145,29 @@ dialog select{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--li
     </div>
   </section>
   <section>
-    <h2>Rapport (valda utvärderingar)</h2>
-    <pre id="rapportText"></pre>
-  </section>
-  <section>
     <h2>Anteckningar och motivering</h2>
     <textarea id="anteckningar" placeholder="Dokumentera evidens, verifieringsresultat och varför respektive nivå valdes…"></textarea>
   </section>
   <section>
     <h2>Export</h2>
     <div class="toolbar">
+      <button id="rapportBtn">📄 Generera rapport</button>
       <button id="exportera">Exportera JSON</button>
       <button id="importera" class="ghost">Importera JSON</button>
       <input type="file" id="fil" accept="application/json" hidden>
     </div>
   </section>
 </main>
+<dialog id="rapportDialog">
+  <form method="dialog">
+    <h2>Rapport (valda utvärderingar)</h2>
+    <pre id="rapportVisa"></pre>
+    <div class="toolbar" style="margin-top:12px">
+      <button type="button" id="kopieraRapport">Kopiera</button>
+      <button class="ghost">Stäng</button>
+    </div>
+  </form>
+</dialog>
 <div id="resultat">
   <div class="inner">
     <div class="total-row">
@@ -381,7 +388,9 @@ function nivåText(p){
   if (p < 4.5) return 'Nivå 4 – Fungerar autonomt i realistisk miljö med definierade säkerhetsramar.';
   return 'Nivå 5 – Bevisat i verifierad verklighetstest; redo för certifiering och skalning.';
 }
-function byggRapport(alla, t){
+function genereraRapport(){
+  const alla = allaKriterier();
+  const t = viktadTotal();
   const valda = alla.filter(k => k.inkludera);
   const rader = ['# Autonomiutvärdering – rapport', '', `Datum: ${new Date().toISOString().slice(0,10)} · Profil: ${state.profil} · Viktad autonomigrad: **${t > 0 ? t.toFixed(2) : '–'} / 5** (${valda.length} av ${alla.length} utvärderingar)`, ''];
   valda.forEach((k, i) => {
@@ -389,7 +398,7 @@ function byggRapport(alla, t){
     rader.push(`${i+1}. **${k.namn}** (${ktNamn}) – nivå ${k.nivå || '–'}/5, vikt ${k.vikt}`);
   });
   if ($('anteckningar').value.trim()) rader.push('', '## Anteckningar', $('anteckningar').value.trim());
-  $('rapportText').textContent = rader.join('\n');
+  return rader.join('\n');
 }
 function bygg(){
   const alla = allaKriterier();
@@ -408,7 +417,6 @@ function bygg(){
   $('totalProcent').textContent = t > 0 ? pct + ' %' : '–';
   $('meterBredd').style.width = pct + '%';
   $('nivåText').textContent = nivåText(t);
-  byggRapport(alla, t);
 }
 function appliceraProfil(){
   const p = PROFIL_VIKTER[state.profil];
@@ -498,12 +506,24 @@ $('nyttKrit').addEventListener('submit', e => {
   }
   avslutaFormulär(); spara(); byggKriterier(); bygg(); $('läggTillBtn').focus();
 });
+$('rapportBtn').addEventListener('click', () => {
+  $('rapportVisa').textContent = genereraRapport();
+  $('rapportDialog').showModal();
+});
+$('rapportDialog').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+$('kopieraRapport').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText($('rapportVisa').textContent);
+    $('kopieraRapport').textContent = 'Kopierad!';
+    setTimeout(() => $('kopieraRapport').textContent = 'Kopiera', 1500);
+  } catch(e) { alert('Kunde inte kopiera: ' + e.message); }
+});
 $('exportera').addEventListener('click', () => {
   const alla = allaKriterier();
   const data = { verktyg:'Autonomiutvärdering', datum:new Date().toISOString(), profil:state.profil,
     viktadTotal:+viktadTotal().toFixed(3), anteckningar:$('anteckningar').value,
     ordning:state.ordning, override:state.override,
-    rapport:$('rapportText').textContent,
+    rapport:genereraRapport(),
     kriterier: alla.map((k, i) => ({nummer:i+1, namn:k.namn, kravtyp:k.kt, nivå:k.nivå, vikt:k.vikt, iRapport:k.inkludera, eget:!!k.extraId})) };
   const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
   const url = URL.createObjectURL(blob), a = document.createElement('a');
