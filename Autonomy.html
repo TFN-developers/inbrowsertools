@@ -98,16 +98,16 @@ dialog select{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--li
         <option value="egen">Egen viktning – justera varje kriterium nedan</option>
       </select>
     </label>
-    <div class="toolbar" style="margin-top:14px"><button class="ghost">Stäng</button></div>
+    <div class="toolbar" style="margin-top:14px">
+      <button type="button" id="sättAlla">Sätt alla till nivå 3</button>
+      <button type="button" id="nollställ" class="ghost">Nollställ</button>
+      <button class="ghost">Stäng</button>
+    </div>
   </form>
 </dialog>
 <main>
   <section>
     <h2>Användningsfall och viktning</h2>
-    <div class="toolbar">
-      <button id="sättAlla">Sätt alla till nivå 3</button>
-      <button id="nollställ" class="ghost">Nollställ</button>
-    </div>
     <div class="toolbar">
       <button id="skalaInfoBtn" class="ghost" aria-expanded="false" aria-controls="skalaInfo">ℹ️ Förklaring: skala, kravtyper, urval &amp; vikt</button>
     </div>
