@@ -277,16 +277,6 @@ function byggKriterier(){
       infoBtn.setAttribute('aria-expanded', String(open));
     });
     head.append(infoBtn);
-    const inkl = document.createElement('label'); inkl.className = 'inkl';
-    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = k.inkludera;
-    cb.setAttribute('aria-label', 'Inkludera ' + k.namn + ' i rapporten');
-    cb.addEventListener('change', () => {
-      if (k.extraId) { const e = state.extra.find(x => x.id === k.extraId); if (e) e.inkludera = cb.checked; }
-      else state.inkludera[k.index] = cb.checked;
-      spara(); bygg();
-    });
-    inkl.append(cb, document.createTextNode('I rapport'));
-    head.append(inkl);
     const redBtn = document.createElement('button');
     redBtn.type = 'button'; redBtn.className = 'ghost ta-bort'; redBtn.textContent = '✏️';
     redBtn.title = 'Redigera utvärdering';
@@ -367,7 +357,16 @@ function byggKriterier(){
       spara(); bygg();
     });
     const viktVärde = document.createElement('span'); viktVärde.className = 'vikt-värde'; viktVärde.textContent = k.vikt;
-    viktRad.append(slider, viktVärde);
+    const inkl = document.createElement('label'); inkl.className = 'inkl';
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = k.inkludera;
+    cb.setAttribute('aria-label', 'Inkludera ' + k.namn + ' i rapporten');
+    cb.addEventListener('change', () => {
+      if (k.extraId) { const e = state.extra.find(x => x.id === k.extraId); if (e) e.inkludera = cb.checked; }
+      else state.inkludera[k.index] = cb.checked;
+      spara(); bygg();
+    });
+    inkl.append(cb, document.createTextNode('I rapport'));
+    viktRad.append(slider, viktVärde, inkl);
     box.append(head, beskrivning, skala, viktRad);
     (kolumner[k.kt] || värd).append(box);
   });
