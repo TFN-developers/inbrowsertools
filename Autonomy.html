@@ -24,6 +24,10 @@ h2{font-size:16px;color:var(--orange);border-bottom:1px solid var(--line);paddin
 .kt-funktion{background:var(--blue);color:#fff}
 .kt-robusthet{background:var(--red);color:#fff}
 .kt-förtroende{background:var(--green);color:#fff}
+.kolumner{display:grid;gap:12px;align-items:start;grid-template-columns:1fr}
+@media(min-width:1000px){.kolumner{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1500px){.kolumner{grid-template-columns:repeat(3,1fr)}}
+.kolumn>h3{font-size:13px;text-transform:uppercase;letter-spacing:1px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
 .kriterium{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:14px 16px;margin-bottom:12px}
 .kriterium.urval{opacity:.45}
 .kriterium .head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
@@ -94,7 +98,10 @@ textarea{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--line);b
     </div>
     <p id="skalaInfo" hidden style="font-size:12px;color:#999">Femgradig skala per kriterium: <b>1</b> fungerar inte · <b>2</b> koncept/testad i labb · <b>3</b> fungerar i begränsad miljö · <b>4</b> fungerar i realistisk miljö · <b>5</b> bevisat i verifierad verklighetstest. Varje kriterium är märkt med kravtyp: <span class="krav-typ kt-funktion">Funktion</span> <span class="krav-typ kt-robusthet">Robusthet</span> <span class="krav-typ kt-förtroende">Förtroende</span>. Bocka i <b>“I rapport”</b> för de utvärderingar som ska ingå – avbockade räknas inte med i totalsumman eller rapporten. <b>Vikt (1–5)</b> anger hur tungt ett kriterium väger i den viktade totalen – dra i reglaget så växlar profilen automatiskt till “Egen viktning”.</p>
   </section>
-  <section id="kriterier"></section>
+  <section aria-labelledby="krit-h">
+    <h2 id="krit-h">Utvärderingskriterier (grupperade efter kravtyp)</h2>
+    <div id="kriterier" class="kolumner"></div>
+  </section>
   <section>
     <div class="toolbar">
       <button id="läggTillBtn">+ Lägg till ny utvärdering</button>
@@ -228,10 +235,20 @@ function flytta(key, riktning){
 }
 function byggKriterier(){
   const värd = $('kriterier'); värd.innerHTML = '';
+  const kolumner = {};
+  for (const kt of ['funktion', 'robusthet', 'förtroende']) {
+    const [ktNamn, ktKlass] = KT_LABEL[kt];
+    const kol = document.createElement('div'); kol.className = 'kolumn';
+    const h = document.createElement('h3');
+    h.innerHTML = `<span class="krav-typ ${ktKlass}">${ktNamn}</span>`;
+    kol.append(h); värd.append(kol);
+    kolumner[kt] = kol;
+  }
   allaKriterier().forEach((k, i) => {
     const [ktNamn, ktKlass] = KT_LABEL[k.kt] || KT_LABEL.funktion;
     const box = document.createElement('div');
     box.className = 'kriterium' + (k.inkludera ? '' : ' urval');
+    box.dataset.key = k.key;
     const head = document.createElement('div'); head.className = 'head';
     head.innerHTML = `<span class="num">${String(i+1).padStart(2,'0')}</span><h3></h3><span class="krav-typ ${ktKlass}">${ktNamn}</span>`;
     head.querySelector('h3').textContent = k.namn;
@@ -313,7 +330,7 @@ function byggKriterier(){
     const viktVärde = document.createElement('span'); viktVärde.className = 'vikt-värde'; viktVärde.textContent = k.vikt;
     viktRad.append(slider, viktVärde);
     box.append(head, beskrivning, skala, viktRad);
-    värd.append(box);
+    (kolumner[k.kt] || värd).append(box);
   });
 }
 function viktadTotal(){
@@ -344,8 +361,8 @@ function byggRapport(alla, t){
 }
 function bygg(){
   const alla = allaKriterier();
-  document.querySelectorAll('#kriterier .kriterium').forEach((box, i) => {
-    const k = alla[i]; if (!k) return;
+  document.querySelectorAll('#kriterier .kriterium').forEach(box => {
+    const k = alla.find(x => x.key === box.dataset.key); if (!k) return;
     box.classList.toggle('urval', !k.inkludera);
     const cb = box.querySelector('.inkl input'); if (cb) cb.checked = k.inkludera;
     box.querySelectorAll('.skala label').forEach((lab, j) => lab.classList.toggle('vald', k.nivå === SKALA[j].n));
