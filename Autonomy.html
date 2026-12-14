@@ -16,7 +16,7 @@ button,input,select{font:inherit}
 button{border:0;border-radius:5px;background:var(--orange);color:var(--gray);font-weight:700;padding:6px 11px;cursor:pointer}
 button.ghost{background:#555;color:#eee}
 button:disabled{opacity:.45;cursor:default}
-main{margin:0;padding:16px 320px 16px 12px;max-width:none;width:max-content;min-width:100vw}
+main{margin:0;padding:16px 16px 16px 12px;max-width:none;width:max-content;min-width:100vw}
 section{margin-bottom:22px}
 h2{font-size:16px;color:var(--orange);border-bottom:1px solid var(--line);padding-bottom:6px;margin:0 0 12px}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
@@ -61,17 +61,12 @@ h2{font-size:16px;color:var(--orange);border-bottom:1px solid var(--line);paddin
 #kritDialog input[type=text],#kritDialog select,#kritDialog textarea{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--line);border-radius:5px;padding:7px 9px}
 #kritDialog textarea{min-height:110px}
 #rapportVisa{background:#1e1e1e;border:1px solid var(--line);border-radius:6px;padding:12px;font:12px/1.6 Consolas,"Courier New",monospace;white-space:pre-wrap;max-height:50vh;overflow:auto;color:#ddd;margin:0}
-#resultat{position:fixed;z-index:25;top:64px;right:12px;width:272px;background:var(--bg);border:1px solid var(--orange);border-radius:9px;padding:12px 14px;box-shadow:0 8px 30px #000a}
-#resultat .inner{max-width:none;margin:0}
-@media(max-width:1250px){
-  #resultat{position:sticky;top:auto;bottom:0;left:0;right:0;width:auto;border-radius:0;border-left:0;border-right:0;border-top:2px solid var(--orange)}
-}
-.total-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:13px}
-.total-row .stort{font-size:22px;font-weight:800;color:var(--orange)}
-.meter{flex:1;min-width:90px;height:12px;background:#1e1e1e;border-radius:7px;overflow:hidden}
-@media(max-width:1250px){.total-row .stort{font-size:26px}.meter{min-width:200px}}
-.meter>div{height:100%;background:linear-gradient(90deg,var(--red),var(--orange),var(--green));width:0;transition:width .4s}
-.nivå-beskrivning{font-size:12px;color:#bbb;margin-top:6px}
+#hudScore{display:flex;align-items:center;gap:9px;margin-left:auto}
+#hudScore .etikett{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#aaa}
+#hudScore .stort{font-size:20px;font-weight:800;color:var(--orange)}
+#hudScore .pct{font-weight:700;color:var(--orange);font-size:12px}
+#hudScore .meter{display:inline-block;width:90px;height:9px;background:#1e1e1e;border-radius:5px;overflow:hidden}
+#hudScore .meter>span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--red),var(--orange),var(--green));transition:width .4s}
 .åtgärd{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 textarea{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--line);border-radius:6px;padding:8px;font:inherit;min-height:60px}
 dialog{border:1px solid var(--orange);border-radius:9px;background:var(--bg);color:#eee;padding:18px;width:min(420px,calc(100vw - 40px))}
@@ -90,6 +85,12 @@ dialog select{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--li
   <h1>Autonomiutvärdering</h1>
   <button id="kuggBtn" class="ghost" aria-haspopup="dialog" aria-controls="inställningar" title="Inställningar (profil)" aria-label="Inställningar">⚙️</button>
   <button id="infoBtn" class="ghost" aria-haspopup="dialog" aria-controls="hjälpDialog" title="Förklaring: skala, kravtyper, urval & vikt" aria-label="Förklaring">ℹ️</button>
+  <div id="hudScore" title="">
+    <span class="etikett">Viktad autonomigrad</span>
+    <span class="stort" id="totalPoäng" aria-live="polite">–</span>
+    <span class="pct" id="totalProcent">–</span>
+    <span class="meter"><span id="meterBredd"></span></span>
+  </div>
   <span class="sub">femgradig skala · viktning per användningsfall · välj vad som ska ingå i rapporten</span>
 </header>
 <dialog id="inställningar">
@@ -184,19 +185,6 @@ dialog select{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--li
     </div>
   </form>
 </dialog>
-<div id="resultat">
-  <div class="inner">
-    <div class="total-row">
-      <div>
-        <div style="font-size:11px;color:#aaa;text-transform:uppercase;letter-spacing:1px">Viktad autonomigrad (valda)</div>
-        <div class="stort" id="totalPoäng">–</div>
-      </div>
-      <div class="meter"><div id="meterBredd"></div></div>
-      <div id="totalProcent" style="font-weight:700;color:var(--orange)">–</div>
-    </div>
-    <div class="nivå-beskrivning" id="nivåText"></div>
-  </div>
-</div>
 <script>
 (() => {
 'use strict';
@@ -423,7 +411,7 @@ function bygg(){
   const pct = Math.round(t / 5 * 100);
   $('totalProcent').textContent = t > 0 ? pct + ' %' : '–';
   $('meterBredd').style.width = pct + '%';
-  $('nivåText').textContent = nivåText(t);
+  $('hudScore').title = nivåText(t);
 }
 function appliceraProfil(){
   const p = PROFIL_VIKTER[state.profil];
