@@ -16,6 +16,7 @@ button{border:0;border-radius:5px;background:var(--orange);color:var(--gray);fon
 button.ghost{background:#555;color:#eee}
 button:disabled{opacity:.45;cursor:default}
 main{max-width:1100px;margin:0 auto;padding:16px}
+@media(min-width:1251px){main{padding-right:310px}}
 section{margin-bottom:22px}
 h2{font-size:16px;color:var(--orange);border-bottom:1px solid var(--line);padding-bottom:6px;margin:0 0 12px}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
@@ -52,11 +53,15 @@ h2{font-size:16px;color:var(--orange);border-bottom:1px solid var(--line);paddin
 .nytt-krit input[type=text],.nytt-krit select,.nytt-krit textarea{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--line);border-radius:5px;padding:7px 9px}
 .nytt-krit textarea{min-height:70px}
 #rapportText{background:#1e1e1e;border:1px solid var(--line);border-radius:6px;padding:12px;font:12px/1.6 Consolas,"Courier New",monospace;white-space:pre-wrap;max-height:320px;overflow:auto;color:#ddd}
-#resultat{position:sticky;bottom:0;background:var(--bg);border-top:2px solid var(--orange);padding:12px 16px}
-#resultat .inner{max-width:1100px;margin:0 auto}
-.total-row{display:flex;gap:20px;align-items:center;flex-wrap:wrap;font-size:14px}
-.total-row .stort{font-size:26px;font-weight:800;color:var(--orange)}
-.meter{flex:1;min-width:200px;height:14px;background:#1e1e1e;border-radius:7px;overflow:hidden}
+#resultat{position:fixed;z-index:25;top:64px;right:12px;width:272px;background:var(--bg);border:1px solid var(--orange);border-radius:9px;padding:12px 14px;box-shadow:0 8px 30px #000a}
+#resultat .inner{max-width:none;margin:0}
+@media(max-width:1250px){
+  #resultat{position:sticky;top:auto;bottom:0;left:0;right:0;width:auto;border-radius:0;border-left:0;border-right:0;border-top:2px solid var(--orange)}
+}
+.total-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:13px}
+.total-row .stort{font-size:22px;font-weight:800;color:var(--orange)}
+.meter{flex:1;min-width:90px;height:12px;background:#1e1e1e;border-radius:7px;overflow:hidden}
+@media(max-width:1250px){.total-row .stort{font-size:26px}.meter{min-width:200px}}
 .meter>div{height:100%;background:linear-gradient(90deg,var(--red),var(--orange),var(--green));width:0;transition:width .4s}
 .nivå-beskrivning{font-size:12px;color:#bbb;margin-top:6px}
 .åtgärd{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
@@ -84,7 +89,10 @@ textarea{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--line);b
       <button id="sättAlla">Sätt alla till nivå 3</button>
       <button id="nollställ" class="ghost">Nollställ</button>
     </div>
-    <p style="font-size:12px;color:#999">Femgradig skala per kriterium: <b>1</b> fungerar inte · <b>2</b> koncept/testad i labb · <b>3</b> fungerar i begränsad miljö · <b>4</b> fungerar i realistisk miljö · <b>5</b> bevisat i verifierad verklighetstest. Varje kriterium är märkt med kravtyp: <span class="krav-typ kt-funktion">Funktion</span> <span class="krav-typ kt-robusthet">Robusthet</span> <span class="krav-typ kt-förtroende">Förtroende</span>. Bocka i <b>“I rapport”</b> för de utvärderingar som ska ingå – avbockade räknas inte med i totalsumman eller rapporten. <b>Vikt (1–5)</b> anger hur tungt ett kriterium väger i den viktade totalen – dra i reglaget så växlar profilen automatiskt till “Egen viktning”.</p>
+    <div class="toolbar">
+      <button id="skalaInfoBtn" class="ghost" aria-expanded="false" aria-controls="skalaInfo">ℹ️ Förklaring: skala, kravtyper, urval &amp; vikt</button>
+    </div>
+    <p id="skalaInfo" hidden style="font-size:12px;color:#999">Femgradig skala per kriterium: <b>1</b> fungerar inte · <b>2</b> koncept/testad i labb · <b>3</b> fungerar i begränsad miljö · <b>4</b> fungerar i realistisk miljö · <b>5</b> bevisat i verifierad verklighetstest. Varje kriterium är märkt med kravtyp: <span class="krav-typ kt-funktion">Funktion</span> <span class="krav-typ kt-robusthet">Robusthet</span> <span class="krav-typ kt-förtroende">Förtroende</span>. Bocka i <b>“I rapport”</b> för de utvärderingar som ska ingå – avbockade räknas inte med i totalsumman eller rapporten. <b>Vikt (1–5)</b> anger hur tungt ett kriterium väger i den viktade totalen – dra i reglaget så växlar profilen automatiskt till “Egen viktning”.</p>
   </section>
   <section id="kriterier"></section>
   <section>
@@ -360,6 +368,11 @@ function appliceraProfil(){
 }
 $('profil').value = state.profil;
 $('profil').addEventListener('change', e => { state.profil = e.target.value; appliceraProfil(); });
+$('skalaInfoBtn').addEventListener('click', () => {
+  const p = $('skalaInfo'); const visa = p.hidden;
+  p.hidden = !visa;
+  $('skalaInfoBtn').setAttribute('aria-expanded', String(visa));
+});
 $('sättAlla').addEventListener('click', () => {
   state.nivå = Array(12).fill(3);
   state.extra.forEach(e => e.nivå = 3);
