@@ -59,6 +59,7 @@ h2{font-size:16px;color:var(--orange);border-bottom:1px solid var(--line);paddin
 .vikt-row label{font-size:12px;color:#aaa}
 .vikt-row input[type=range]{width:140px;accent-color:var(--orange)}
 .vikt-row .vikt-värde{font-weight:700;color:var(--orange);min-width:34px;text-align:right}
+.kriterium .kommentar{width:100%;min-height:44px;margin-top:8px;background:#1e1e1e;color:#eee;border:1px solid var(--line);border-radius:6px;padding:7px 9px;font:inherit;font-size:12px;resize:vertical}
 #kritDialog label{display:flex;flex-direction:column;gap:5px;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#aaa;margin-bottom:10px}
 #kritDialog input[type=text],#kritDialog select,#kritDialog textarea{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--line);border-radius:5px;padding:7px 9px}
 #kritDialog textarea{min-height:110px}
@@ -106,6 +107,9 @@ dialog select{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--li
         <option value="balanserad">Balanserad – alla kriterier lika</option>
         <option value="egen">Egen viktning – justera varje kriterium nedan</option>
       </select>
+    </label>
+    <label style="display:flex;flex-direction:column;gap:6px;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#aaa;margin-top:14px">Deltagare i utvärderingen (en per rad)
+      <textarea id="deltagare" style="width:100%;min-height:60px;background:#1e1e1e;color:#eee;border:1px solid var(--line);border-radius:5px;padding:7px 9px"></textarea>
     </label>
     <h2 style="margin:16px 0 8px">Kategorier (kravtyper)</h2>
     <div id="katList"></div>
@@ -225,7 +229,7 @@ const PROFIL_VIKTER = {
   balanserad:[2,2,2,2,2,2,2,2,2,2,2,2],
   egen:      null
 };
-const state = {nivå:Array(12).fill(0), vikt:Array(12).fill(2), inkludera:Array(12).fill(true), extra:[], ordning:null, override:{}, borttagna:[], profil:'fysisk', kategorier:[{id:'funktion',namn:'Funktion',färg:'#00508C'},{id:'robusthet',namn:'Robusthet',färg:'#B3262D'},{id:'förtroende',namn:'Förtroende',färg:'#2E7D32'}]};
+const state = {nivå:Array(12).fill(0), vikt:Array(12).fill(2), inkludera:Array(12).fill(true), extra:[], ordning:null, override:{}, borttagna:[], profil:'fysisk', kategorier:[{id:'funktion',namn:'Funktion',färg:'#00508C'},{id:'robusthet',namn:'Robusthet',färg:'#B3262D'},{id:'förtroende',namn:'Förtroende',färg:'#2E7D32'}], kommentar:Array(12).fill(''), deltagare:[]};
 const $ = id => document.getElementById(id);
 const behåll = 'autonomi-v1';
 try {
@@ -238,6 +242,9 @@ try {
     if (sparad.override && typeof sparad.override === 'object') state.override = sparad.override;
     if (Array.isArray(sparad.borttagna)) state.borttagna = sparad.borttagna;
     if (Array.isArray(sparad.kategorier) && sparad.kategorier.length) state.kategorier = sparad.kategorier.filter(k => k && k.id && k.namn);
+    if (Array.isArray(sparad.kommentar) && sparad.kommentar.length === 12) state.kommentar = sparad.kommentar;
+    if (Array.isArray(sparad.deltagare)) state.deltagare = sparad.deltagare.filter(Boolean);
+    if (Array.isArray(sparad.deltagare)) $('deltagare').value = state.deltagare.join('\n');
     if (sparad.profil) state.profil = sparad.profil;
     if (sparad.anteckningar) $('anteckningar').value = sparad.anteckningar;
   }
@@ -250,9 +257,9 @@ function rensaDragOver(){ document.querySelectorAll('.drag-over-top,.drag-over-b
 function allaKriterier(){
   const ut = KRITERIER.map((k, i) => {
     const o = state.override[i] || {};
-    return {key:'s'+i, namn:o.namn !== undefined ? o.namn : k.namn, frågor:o.frågor !== undefined ? o.frågor : k.frågor, kt:o.kt || KATEGORI[i], nivå:state.nivå[i], vikt:state.vikt[i], inkludera:state.inkludera[i], index:i};
+    return {key:'s'+i, namn:o.namn !== undefined ? o.namn : k.namn, frågor:o.frågor !== undefined ? o.frågor : k.frågor, kt:o.kt || KATEGORI[i], nivå:state.nivå[i], vikt:state.vikt[i], inkludera:state.inkludera[i], kommentar:state.kommentar[i] || '', index:i};
   });
-  for (const e of state.extra) ut.push({key:'e'+e.id, namn:e.namn, frågor:e.frågor, kt:e.kt, nivå:e.nivå, vikt:e.vikt, inkludera:e.inkludera, extraId:e.id});
+  for (const e of state.extra) ut.push({key:'e'+e.id, namn:e.namn, frågor:e.frågor, kt:e.kt, nivå:e.nivå, vikt:e.vikt, inkludera:e.inkludera, kommentar:e.kommentar || '', extraId:e.id});
   if (Array.isArray(state.ordning)) {
     const ord = state.ordning;
     ut.sort((a, b) => {
@@ -365,7 +372,15 @@ function byggKriterier(){
     });
     inkl.append(cb, document.createTextNode('I rapport'));
     viktRad.append(slider, viktVärde, inkl);
-    box.append(head, beskrivning, skala, viktRad);
+    const komm = document.createElement('textarea');
+    komm.className = 'kommentar'; komm.placeholder = 'Kommentar…'; komm.value = k.kommentar || '';
+    komm.setAttribute('aria-label', 'Kommentar för ' + k.namn);
+    komm.addEventListener('input', () => {
+      if (k.extraId) { const e = state.extra.find(x => x.id === k.extraId); if (e) e.kommentar = komm.value; }
+      else state.kommentar[k.index] = komm.value;
+      spara();
+    });
+    box.append(head, beskrivning, skala, viktRad, komm);
     (kolumner[k.kt] || kolumner[state.kategorier[0] && state.kategorier[0].id] || värd).append(box);
   });
 }
@@ -389,10 +404,13 @@ function genereraRapport(){
   const alla = allaKriterier();
   const t = viktadTotal();
   const valda = alla.filter(k => k.inkludera);
-  const rader = ['# Autonomiutvärdering – rapport', '', `Datum: ${new Date().toISOString().slice(0,10)} · Profil: ${state.profil} · Viktad autonomigrad: **${t > 0 ? t.toFixed(2) : '–'} / 5** (${valda.length} av ${alla.length} utvärderingar)`, ''];
+  const rader = ['# Autonomiutvärdering – rapport', '', `Datum: ${new Date().toISOString().slice(0,10)} · Profil: ${state.profil} · Viktad autonomigrad: **${t > 0 ? t.toFixed(2) : '–'} / 5** (${valda.length} av ${alla.length} utvärderingar)`];
+  if (state.deltagare.length) rader.push('Deltagare: ' + state.deltagare.join(', '));
+  rader.push('');
   valda.forEach((k, i) => {
     const [ktNamn] = ktInfo(k.kt);
     rader.push(`${i+1}. **${k.namn}** (${ktNamn}) – nivå ${k.nivå || '–'}/5, vikt ${k.vikt}`);
+    if (k.kommentar && k.kommentar.trim()) rader.push(`   Kommentar: ${k.kommentar.trim()}`);
   });
   if ($('anteckningar').value.trim()) rader.push('', '## Anteckningar', $('anteckningar').value.trim());
   return rader.join('\n');
@@ -438,6 +456,10 @@ $('nollställ').addEventListener('click', () => {
   $('anteckningar').value = ''; spara(); byggKriterier(); bygg();
 });
 $('anteckningar').addEventListener('input', () => { spara(); bygg(); });
+$('deltagare').addEventListener('input', () => {
+  state.deltagare = $('deltagare').value.split('\n').map(x => x.trim()).filter(Boolean);
+  spara();
+});
 $('återställStd').addEventListener('click', () => {
   if (!confirm('Återställa alla 12 standardkriterier (borttagna kommer tillbaka, redigeringar nollställs)?')) return;
   state.borttagna = []; state.override = {};
@@ -554,7 +576,7 @@ $('nyttKrit').addEventListener('submit', e => {
     }
   } else {
     const id = uid(), nyKey = 'e' + id;
-    state.extra.push({id, namn, kt, frågor, nivå:0, vikt:2, inkludera:true});
+    state.extra.push({id, namn, kt, frågor, nivå:0, vikt:2, inkludera:true, kommentar:''});
     if (!Array.isArray(state.ordning)) state.ordning = allaKriterier().map(k => k.key).filter(x => x !== nyKey);
     state.ordning.push(nyKey);
   }
@@ -580,7 +602,8 @@ $('exportera').addEventListener('click', () => {
     viktadTotal:+viktadTotal().toFixed(3), anteckningar:$('anteckningar').value,
     ordning:state.ordning, override:state.override, borttagna:state.borttagna, kategorier:state.kategorier,
     rapport:genereraRapport(),
-    kriterier: alla.map((k, i) => ({nummer:i+1, namn:k.namn, kravtyp:k.kt, nivå:k.nivå, vikt:k.vikt, iRapport:k.inkludera, eget:!!k.extraId})) };
+    deltagare:state.deltagare,
+    kriterier: alla.map((k, i) => ({nummer:i+1, namn:k.namn, kravtyp:k.kt, nivå:k.nivå, vikt:k.vikt, iRapport:k.inkludera, kommentar:k.kommentar || '', eget:!!k.extraId})) };
   const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
   const url = URL.createObjectURL(blob), a = document.createElement('a');
   a.href = url; a.download = 'autonomi-utvardering.json'; a.click();
@@ -597,11 +620,13 @@ $('fil').addEventListener('change', async () => {
     state.nivå = std.map(k => k.nivå || 0);
     state.vikt = std.map(k => k.vikt || 2);
     state.inkludera = std.map(k => k.iRapport !== false);
-    state.extra = d.kriterier.filter(k => k.eget).map(k => ({id:uid(), namn:k.namn, kt:k.kravtyp || 'funktion', frågor:[], nivå:k.nivå || 0, vikt:k.vikt || 2, inkludera:k.iRapport !== false}));
+    state.kommentar = std.map(k => k.kommentar || '');
+    state.extra = d.kriterier.filter(k => k.eget).map(k => ({id:uid(), namn:k.namn, kt:k.kravtyp || 'funktion', frågor:[], nivå:k.nivå || 0, vikt:k.vikt || 2, inkludera:k.iRapport !== false, kommentar:k.kommentar || ''}));
     if (Array.isArray(d.ordning)) state.ordning = d.ordning;
     if (d.override && typeof d.override === 'object') state.override = d.override;
     if (Array.isArray(d.borttagna)) state.borttagna = d.borttagna;
     if (Array.isArray(d.kategorier) && d.kategorier.length) state.kategorier = d.kategorier.filter(k => k && k.id && k.namn);
+    if (Array.isArray(d.deltagare)) { state.deltagare = d.deltagare.filter(Boolean); $('deltagare').value = state.deltagare.join('\n'); }
     state.profil = d.profil || 'egen'; $('profil').value = state.profil;
     $('anteckningar').value = d.anteckningar || '';
     spara(); byggKriterier(); bygg();
