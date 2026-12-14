@@ -7,7 +7,7 @@
 <style>
 :root{--orange:#FAB900;--gray:#373737;--blue:#00508C;--green:#2E7D32;--red:#B3262D;--bg:#242424;--card:#292929;--line:#444}
 *{box-sizing:border-box}
-html,body{overflow-x:auto;overflow-y:hidden}
+html,body{overflow-x:auto;overflow-y:auto}
 body{margin:0;font:14px/1.5 "Segoe UI",Arial,sans-serif;background:var(--gray);color:#eee}
 header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:2px solid var(--orange);padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 header h1{margin:0;font-size:18px;color:var(--orange)}
@@ -25,8 +25,8 @@ h2{font-size:16px;color:var(--orange);border-bottom:1px solid var(--line);paddin
 .kt-robusthet{background:var(--red);color:#fff}
 .kt-förtroende{background:var(--green);color:#fff}
 .kolumner{display:flex;gap:28px;align-items:flex-start;width:max-content}
-.kolumn{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
-.kolumn>h3{flex-basis:100%;font-size:13px;text-transform:uppercase;letter-spacing:1px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+.kolumn{display:grid;grid-template-columns:repeat(2,340px);gap:12px;align-content:start}
+.kolumn>h3{grid-column:1/-1;font-size:13px;text-transform:uppercase;letter-spacing:1px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
 .kriterium{flex:0 0 340px;width:340px;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:14px 16px;margin-bottom:12px}
 .kriterium.urval{opacity:.45}
 .kriterium .head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;cursor:grab;padding:6px 10px;margin:-14px -16px 10px;border-top:4px solid transparent;border-radius:9px 9px 0 0}
