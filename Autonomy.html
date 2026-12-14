@@ -110,6 +110,7 @@ dialog select{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--li
     <div class="toolbar" style="margin-top:14px">
       <button type="button" id="sättAlla">Sätt alla till nivå 3</button>
       <button type="button" id="nollställ" class="ghost">Nollställ</button>
+      <button type="button" id="återställStd" class="ghost">Återställ standardkriterier</button>
       <button class="ghost">Stäng</button>
     </div>
   </form>
@@ -220,7 +221,7 @@ const PROFIL_VIKTER = {
   balanserad:[2,2,2,2,2,2,2,2,2,2,2,2],
   egen:      null
 };
-const state = {nivå:Array(12).fill(0), vikt:Array(12).fill(2), inkludera:Array(12).fill(true), extra:[], ordning:null, override:{}, profil:'fysisk'};
+const state = {nivå:Array(12).fill(0), vikt:Array(12).fill(2), inkludera:Array(12).fill(true), extra:[], ordning:null, override:{}, borttagna:[], profil:'fysisk'};
 const $ = id => document.getElementById(id);
 const behåll = 'autonomi-v1';
 try {
@@ -231,6 +232,7 @@ try {
     if (Array.isArray(sparad.extra)) state.extra = sparad.extra.filter(e => e && e.id && e.namn);
     if (Array.isArray(sparad.ordning)) state.ordning = sparad.ordning;
     if (sparad.override && typeof sparad.override === 'object') state.override = sparad.override;
+    if (Array.isArray(sparad.borttagna)) state.borttagna = sparad.borttagna;
     if (sparad.profil) state.profil = sparad.profil;
     if (sparad.anteckningar) $('anteckningar').value = sparad.anteckningar;
   }
@@ -253,7 +255,7 @@ function allaKriterier(){
       return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
     });
   }
-  return ut;
+  return ut.filter(x => !state.borttagna.includes(x.key));
 }
 
 function byggKriterier(){
@@ -316,18 +318,17 @@ function byggKriterier(){
       dragKey = null;
       rensaDragOver(); spara(); byggKriterier(); bygg();
     });
-    if (k.extraId) {
-      const bort = document.createElement('button');
-      bort.type = 'button'; bort.className = 'ghost ta-bort'; bort.textContent = 'Ta bort';
-      bort.setAttribute('aria-label', 'Ta bort utvärdering ' + k.namn);
-      bort.addEventListener('click', () => {
-        if (!confirm('Ta bort "' + k.namn + '"?')) return;
-        state.extra = state.extra.filter(e => e.id !== k.extraId);
-        if (Array.isArray(state.ordning)) state.ordning = state.ordning.filter(x => x !== 'e' + k.extraId);
-        spara(); byggKriterier(); bygg();
-      });
-      head.append(bort);
-    }
+    const bort = document.createElement('button');
+    bort.type = 'button'; bort.className = 'ghost ta-bort'; bort.textContent = 'Ta bort';
+    bort.setAttribute('aria-label', 'Ta bort utvärdering ' + k.namn);
+    bort.addEventListener('click', () => {
+      if (!confirm('Ta bort "' + k.namn + '"?')) return;
+      if (k.extraId) state.extra = state.extra.filter(e => e.id !== k.extraId);
+      else if (!state.borttagna.includes(k.key)) state.borttagna.push(k.key);
+      if (Array.isArray(state.ordning)) state.ordning = state.ordning.filter(x => x !== k.key);
+      spara(); byggKriterier(); bygg();
+    });
+    head.append(bort);
     const beskrivning = document.createElement('ul'); beskrivning.className = 'frågor'; beskrivning.id = 'frågor-' + i;
     (k.frågor && k.frågor.length ? k.frågor : ['Inga beskrivande punkter.']).forEach(f => { const li = document.createElement('li'); li.textContent = f; beskrivning.append(li); });
     const skala = document.createElement('div'); skala.className = 'skala';
@@ -442,6 +443,11 @@ $('nollställ').addEventListener('click', () => {
   $('anteckningar').value = ''; spara(); byggKriterier(); bygg();
 });
 $('anteckningar').addEventListener('input', () => { spara(); bygg(); });
+$('återställStd').addEventListener('click', () => {
+  if (!confirm('Återställa alla 12 standardkriterier (borttagna kommer tillbaka, redigeringar nollställs)?')) return;
+  state.borttagna = []; state.override = {};
+  spara(); byggKriterier(); bygg();
+});
 let redigerar = null;
 function öppnaLäggTill(){
   redigerar = null;
@@ -502,7 +508,7 @@ $('exportera').addEventListener('click', () => {
   const alla = allaKriterier();
   const data = { verktyg:'Autonomiutvärdering', datum:new Date().toISOString(), profil:state.profil,
     viktadTotal:+viktadTotal().toFixed(3), anteckningar:$('anteckningar').value,
-    ordning:state.ordning, override:state.override,
+    ordning:state.ordning, override:state.override, borttagna:state.borttagna,
     rapport:genereraRapport(),
     kriterier: alla.map((k, i) => ({nummer:i+1, namn:k.namn, kravtyp:k.kt, nivå:k.nivå, vikt:k.vikt, iRapport:k.inkludera, eget:!!k.extraId})) };
   const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
@@ -524,6 +530,7 @@ $('fil').addEventListener('change', async () => {
     state.extra = d.kriterier.filter(k => k.eget).map(k => ({id:uid(), namn:k.namn, kt:k.kravtyp || 'funktion', frågor:[], nivå:k.nivå || 0, vikt:k.vikt || 2, inkludera:k.iRapport !== false}));
     if (Array.isArray(d.ordning)) state.ordning = d.ordning;
     if (d.override && typeof d.override === 'object') state.override = d.override;
+    if (Array.isArray(d.borttagna)) state.borttagna = d.borttagna;
     state.profil = d.profil || 'egen'; $('profil').value = state.profil;
     $('anteckningar').value = d.anteckningar || '';
     spara(); byggKriterier(); bygg();
