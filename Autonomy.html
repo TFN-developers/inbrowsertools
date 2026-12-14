@@ -43,6 +43,9 @@ h2{font-size:16px;color:var(--orange);border-bottom:1px solid var(--line);paddin
 .kriterium .beskrivning{font-size:12px;color:#bbb;margin:6px 0 10px}
 .kriterium .frågor{font-size:12px;color:#999;margin:0 0 0;padding-left:18px;max-height:0;opacity:0;visibility:hidden;overflow:hidden;transition:max-height .25s ease,opacity .2s ease,visibility 0s,margin 0s}
 .kriterium .frågor li{margin-bottom:2px}
+.kriterium.redigerar .head input[type=text]{flex:1;min-width:150px;background:#1e1e1e;color:#eee;border:1px solid var(--orange);border-radius:4px;padding:3px 8px;font-size:15px;font-weight:700}
+.kriterium .frågor li[contenteditable]{outline:1px dashed #555;border-radius:3px;padding:1px 4px}
+.kriterium .frågor li[contenteditable]:focus{outline-color:var(--orange)}
 .kriterium.expanded .frågor{max-height:260px;opacity:1;visibility:visible;margin:0 0 10px}
 .skala{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0}
 .skala label{display:flex;flex-direction:column;align-items:center;gap:3px;background:#1e1e1e;border:2px solid var(--line);border-radius:6px;padding:6px 3px;cursor:pointer;text-align:center;font-size:10.5px;transition:border-color .15s}
@@ -270,14 +273,12 @@ function byggKriterier(){
       if (e.target.closest('button,input,select,textarea,label')) return;
       box.classList.toggle('expanded');
     });
-    const redBtn = document.createElement('button');
-    redBtn.type = 'button'; redBtn.className = 'ghost ta-bort'; redBtn.textContent = '✏️';
-    redBtn.title = 'Redigera utvärdering';
-    redBtn.setAttribute('aria-label', 'Redigera ' + k.namn);
-    redBtn.addEventListener('click', () => öppnaRedigering(k));
-    head.append(redBtn);
+    head.addEventListener('dblclick', e => {
+      if (e.target.closest('button,input,select,textarea,label')) return;
+      startaRedigering(box, k, head, beskrivning, viktRad);
+    });
     /* Drag-and-drop: hela titelraden är handtag */
-    head.title = 'Klicka för att visa/dölj beskrivning · dra för att ändra ordning';
+    head.title = 'Klicka: visa/dölj beskrivning · dubbelklicka: redigera · dra: ändra ordning';
     box.draggable = true;
     box.addEventListener('dragstart', e => {
       if (e.target.closest('button,input,select,textarea,label')) { e.preventDefault(); return; }
@@ -439,34 +440,59 @@ $('nollställ').addEventListener('click', () => {
   $('anteckningar').value = ''; spara(); byggKriterier(); bygg();
 });
 $('anteckningar').addEventListener('input', () => { spara(); bygg(); });
-let redigerar = null;
 function fyllPlatser(){
   const sel = $('nyPlats'); sel.innerHTML = '';
   const först = document.createElement('option'); först.value = 'först'; först.textContent = 'Först i listan'; sel.append(först);
   allaKriterier().forEach(k => { const o = document.createElement('option'); o.value = k.key; o.textContent = 'Efter: ' + k.namn; sel.append(o); });
   const sist = document.createElement('option'); sist.value = 'sist'; sist.textContent = 'Sist i listan'; sist.selected = true; sel.append(sist);
 }
-function öppnaRedigering(k){
-  redigerar = k.key;
-  $('nyNamn').value = k.namn;
-  $('nyKt').value = k.kt;
-  $('nyFrågor').value = (k.frågor || []).join('\n');
-  $('nyPlats').disabled = true;
-  $('nyttKrit').querySelector('button[type=submit]').textContent = 'Spara ändringar';
-  $('nyttKritBox').hidden = false;
-  $('nyNamn').focus();
+/* Inline-redigering: dubbelklick på titelraden gör namn, punkter och typ redigerbara direkt på kortet. */
+function startaRedigering(box, k, head, beskrivning, viktRad){
+  if (box.classList.contains('redigerar')) return;
+  box.classList.add('redigerar', 'expanded');
+  const h3 = head.querySelector('h3');
+  const namnInput = document.createElement('input');
+  namnInput.type = 'text'; namnInput.value = k.namn; namnInput.maxLength = 80;
+  namnInput.setAttribute('aria-label', 'Namn på utvärdering');
+  h3.replaceWith(namnInput);
+  namnInput.focus(); namnInput.select();
+  const ktSel = document.createElement('select');
+  ktSel.setAttribute('aria-label', 'Kravtyp');
+  for (const key of Object.keys(KT_LABEL)) {
+    const o = document.createElement('option'); o.value = key; o.textContent = KT_LABEL[key][0]; ktSel.append(o);
+  }
+  ktSel.value = k.kt || 'funktion';
+  const ktLabel = document.createElement('label');
+  ktLabel.style.cssText = 'font-size:12px;color:#aaa;display:flex;gap:6px;align-items:center';
+  ktLabel.append(document.createTextNode('Typ:'), ktSel);
+  viktRad.append(ktLabel);
+  beskrivning.querySelectorAll('li').forEach(li => {
+    li.contentEditable = 'true';
+    li.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); li.blur(); } });
+  });
+  function sparaRedigering(){
+    if (!box.classList.contains('redigerar')) return;
+    box.classList.remove('redigerar');
+    const namn = namnInput.value.trim() || k.namn;
+    const frågor = [...beskrivning.querySelectorAll('li')].map(li => li.textContent.trim()).filter(Boolean);
+    const kt = ktSel.value;
+    if (k.extraId) { const e = state.extra.find(x => x.id === k.extraId); if (e) { e.namn = namn; e.kt = kt; e.frågor = frågor; } }
+    else state.override[k.index] = {namn, kt, frågor};
+    spara(); byggKriterier(); bygg();
+  }
+  namnInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); sparaRedigering(); }
+    if (e.key === 'Escape') { box.classList.remove('redigerar'); byggKriterier(); bygg(); }
+  });
+  namnInput.addEventListener('blur', e => { if (!box.contains(e.relatedTarget)) sparaRedigering(); });
 }
 function avslutaFormulär(){
-  redigerar = null;
   $('nyttKrit').reset();
   $('nyPlats').disabled = false;
-  $('nyttKrit').querySelector('button[type=submit]').textContent = 'Lägg till';
   $('nyttKritBox').hidden = true;
 }
 $('läggTillBtn').addEventListener('click', () => {
-  redigerar = null; fyllPlatser();
-  $('nyPlats').disabled = false;
-  $('nyttKrit').querySelector('button[type=submit]').textContent = 'Lägg till';
+  fyllPlatser();
   const box = $('nyttKritBox'); box.hidden = !box.hidden;
   if (!box.hidden) $('nyNamn').focus();
 });
@@ -477,24 +503,16 @@ $('nyttKrit').addEventListener('submit', e => {
   if (!namn) return;
   const frågor = $('nyFrågor').value.split('\n').map(s => s.trim()).filter(Boolean);
   const kt = $('nyKt').value;
-  if (redigerar) {
-    if (redigerar.startsWith('s')) state.override[+redigerar.slice(1)] = {namn, kt, frågor};
-    else {
-      const ex = state.extra.find(x => 'e' + x.id === redigerar);
-      if (ex) { ex.namn = namn; ex.kt = kt; ex.frågor = frågor; }
-    }
-  } else {
-    const id = uid(), nyKey = 'e' + id;
-    state.extra.push({id, namn, kt, frågor, nivå:0, vikt:2, inkludera:true});
-    if (!Array.isArray(state.ordning)) state.ordning = allaKriterier().map(k => k.key).filter(x => x !== nyKey);
-    state.ordning = state.ordning.filter(x => x !== nyKey);
-    const plats = $('nyPlats').value;
-    if (plats === 'först') state.ordning.unshift(nyKey);
-    else if (plats === 'sist') state.ordning.push(nyKey);
-    else {
-      const idx = state.ordning.indexOf(plats);
-      state.ordning.splice(idx < 0 ? state.ordning.length : idx + 1, 0, nyKey);
-    }
+  const id = uid(), nyKey = 'e' + id;
+  state.extra.push({id, namn, kt, frågor, nivå:0, vikt:2, inkludera:true});
+  if (!Array.isArray(state.ordning)) state.ordning = allaKriterier().map(k => k.key).filter(x => x !== nyKey);
+  state.ordning = state.ordning.filter(x => x !== nyKey);
+  const plats = $('nyPlats').value;
+  if (plats === 'först') state.ordning.unshift(nyKey);
+  else if (plats === 'sist') state.ordning.push(nyKey);
+  else {
+    const idx = state.ordning.indexOf(plats);
+    state.ordning.splice(idx < 0 ? state.ordning.length : idx + 1, 0, nyKey);
   }
   avslutaFormulär(); spara(); byggKriterier(); bygg(); $('läggTillBtn').focus();
 });
