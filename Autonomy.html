@@ -132,9 +132,6 @@ dialog select{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--li
         <option value="förtroende">Förtroendekrav</option>
       </select>
     </label>
-    <label>Placering i listan
-      <select id="nyPlats"></select>
-    </label>
     <label>Beskrivande punkter (en per rad)
       <textarea id="nyFrågor" placeholder="Första punkten&#10;Andra punkten"></textarea>
     </label>
@@ -438,24 +435,11 @@ $('nollställ').addEventListener('click', () => {
   $('anteckningar').value = ''; spara(); byggKriterier(); bygg();
 });
 $('anteckningar').addEventListener('input', () => { spara(); bygg(); });
-function fyllPlatser(){
-  const sel = $('nyPlats'); sel.innerHTML = '';
-  const först = document.createElement('option'); först.value = 'först'; först.textContent = 'Först i listan'; sel.append(först);
-  allaKriterier().forEach(k => { const o = document.createElement('option'); o.value = k.key; o.textContent = 'Efter: ' + k.namn; sel.append(o); });
-  const sist = document.createElement('option'); sist.value = 'sist'; sist.textContent = 'Sist i listan'; sist.selected = true; sel.append(sist);
-}
 let redigerar = null;
-function fyllPlatser(){
-  const sel = $('nyPlats'); sel.innerHTML = '';
-  const först = document.createElement('option'); först.value = 'först'; först.textContent = 'Först i listan'; sel.append(först);
-  allaKriterier().forEach(k => { const o = document.createElement('option'); o.value = k.key; o.textContent = 'Efter: ' + k.namn; sel.append(o); });
-  const sist = document.createElement('option'); sist.value = 'sist'; sist.textContent = 'Sist i listan'; sist.selected = true; sel.append(sist);
-}
 function öppnaLäggTill(){
   redigerar = null;
   $('kritDialogTitel').textContent = 'Ny utvärdering';
   $('nyttKrit').reset();
-  fyllPlatser(); $('nyPlats').disabled = false;
   $('kritSubmit').textContent = 'Lägg till';
   $('kritDialog').showModal();
   $('nyNamn').focus();
@@ -466,7 +450,6 @@ function öppnaRedigering(k){
   $('nyNamn').value = k.namn;
   $('nyKt').value = k.kt || 'funktion';
   $('nyFrågor').value = (k.frågor || []).join('\n');
-  fyllPlatser(); $('nyPlats').disabled = true;
   $('kritSubmit').textContent = 'Spara ändringar';
   $('kritDialog').showModal();
   $('nyNamn').focus();
@@ -490,14 +473,7 @@ $('nyttKrit').addEventListener('submit', e => {
     const id = uid(), nyKey = 'e' + id;
     state.extra.push({id, namn, kt, frågor, nivå:0, vikt:2, inkludera:true});
     if (!Array.isArray(state.ordning)) state.ordning = allaKriterier().map(k => k.key).filter(x => x !== nyKey);
-    state.ordning = state.ordning.filter(x => x !== nyKey);
-    const plats = $('nyPlats').value;
-    if (plats === 'först') state.ordning.unshift(nyKey);
-    else if (plats === 'sist') state.ordning.push(nyKey);
-    else {
-      const idx = state.ordning.indexOf(plats);
-      state.ordning.splice(idx < 0 ? state.ordning.length : idx + 1, 0, nyKey);
-    }
+    state.ordning.push(nyKey);
   }
   redigerar = null;
   $('kritDialog').close();
