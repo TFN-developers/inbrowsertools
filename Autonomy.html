@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Autonomiutvärdering</title>
+<style>
+:root{--orange:#FAB900;--gray:#373737;--blue:#00508C;--green:#2E7D32;--red:#B3262D;--bg:#242424;--card:#292929;--line:#444}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 "Segoe UI",Arial,sans-serif;background:var(--gray);color:#eee}
+header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:2px solid var(--orange);padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{margin:0;font-size:18px;color:var(--orange)}
+header .sub{font-size:12px;color:#aaa}
+button,input,select{font:inherit}
+button{border:0;border-radius:5px;background:var(--orange);color:var(--gray);font-weight:700;padding:8px 14px;cursor:pointer}
+button.ghost{background:#555;color:#eee}
+button:disabled{opacity:.45;cursor:default}
+main{max-width:1100px;margin:0 auto;padding:16px}
+section{margin-bottom:22px}
+h2{font-size:16px;color:var(--orange);border-bottom:1px solid var(--line);padding-bottom:6px;margin:0 0 12px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.krav-typ{display:inline-block;font-size:10px;letter-spacing:1px;text-transform:uppercase;border-radius:3px;padding:2px 6px;margin-left:6px;vertical-align:1px}
+.kt-funktion{background:var(--blue);color:#fff}
+.kt-robusthet{background:var(--red);color:#fff}
+.kt-förtroende{background:var(--green);color:#fff}
+.kriterium{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:14px 16px;margin-bottom:12px}
+.kriterium .head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.kriterium .num{font-size:12px;color:var(--orange);font-weight:700;min-width:24px}
+.kriterium h3{margin:0;font-size:15px}
+.kriterium .beskrivning{font-size:12px;color:#bbb;margin:6px 0 10px}
+.kriterium .frågor{font-size:12px;color:#999;margin:0 0 10px;padding-left:18px}
+.kriterium .frågor li{margin-bottom:2px}
+.skala{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0}
+.skala label{display:flex;flex-direction:column;align-items:center;gap:4px;background:#1e1e1e;border:2px solid var(--line);border-radius:6px;padding:8px 4px;cursor:pointer;text-align:center;font-size:11px;transition:border-color .15s}
+.skala label:hover{border-color:#777}
+.skala input{accent-color:var(--orange);width:16px;height:16px;margin:0}
+.skala label.vald{border-color:var(--orange);background:#3a3320}
+.skala .nivå{font-weight:700;color:var(--orange);font-size:12px}
+.vikt-row{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
+.vikt-row label{font-size:12px;color:#aaa}
+.vikt-row input[type=range]{width:140px;accent-color:var(--orange)}
+.vikt-row .vikt-värde{font-weight:700;color:var(--orange);min-width:34px;text-align:right}
+#resultat{position:sticky;bottom:0;background:var(--bg);border-top:2px solid var(--orange);padding:12px 16px}
+#resultat .inner{max-width:1100px;margin:0 auto}
+.bars{display:flex;gap:4px;align-items:flex-end;height:120px;margin:8px 0}
+.bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;min-width:0}
+.bar .kolumn{width:100%;max-width:38px;border-radius:4px 4px 0 0;background:var(--blue);transition:height .3s}
+.bar .etikett{font-size:9px;color:#999;writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;max-height:70px;overflow:hidden;text-overflow:ellipsis}
+.bar .poäng{font-size:10px;font-weight:700;color:var(--orange)}
+.total-row{display:flex;gap:20px;align-items:center;flex-wrap:wrap;font-size:14px}
+.total-row .stort{font-size:26px;font-weight:800;color:var(--orange)}
+.meter{flex:1;min-width:200px;height:14px;background:#1e1e1e;border-radius:7px;overflow:hidden}
+.meter>div{height:100%;background:linear-gradient(90deg,var(--red),var(--orange),var(--green));width:0;transition:width .4s}
+.nivå-beskrivning{font-size:12px;color:#bbb;margin-top:6px}
+.åtgärd{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+textarea{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--line);border-radius:6px;padding:8px;font:inherit;min-height:60px}
+@media(max-width:720px){.skala{grid-template-columns:repeat(5,1fr)}.skala label{font-size:9px;padding:6px 2px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Autonomiutvärdering</h1>
+  <span class="sub">12 kriterier · femgradig skala · viktning per användningsfall</span>
+</header>
+<main>
+  <section>
+    <h2>Användningsfall och viktning</h2>
+    <div class="toolbar">
+      <label style="font-size:12px;color:#aaa">Profil:
+        <select id="profil">
+          <option value="fysisk">Fysisk miljö (robotik/fordon) – robusthet & säkerhet väger tyngst</option>
+          <option value="digital">Digital miljö – uppdrag & kommunikation väger tyngst</option>
+          <option value="balanserad">Balanserad – alla kriterier lika</option>
+          <option value="egen">Egen viktning – justera varje kriterium nedan</option>
+        </select>
+      </label>
+      <button id="sättAlla">Sätt alla till nivå 3</button>
+      <button id="nollställ" class="ghost">Nollställ</button>
+    </div>
+    <p style="font-size:12px;color:#999">Femgradig skala per kriterium: <b>1</b> fungerar inte · <b>2</b> koncept/testad i labb · <b>3</b> fungerar i begränsad miljö · <b>4</b> fungerar i realistisk miljö · <b>5</b> bevisat i verifierad verklighetstest. Varje kriterium är märkt med kravtyp: <span class="krav-typ kt-funktion">Funktion</span> <span class="krav-typ kt-robusthet">Robusthet</span> <span class="krav-typ kt-förtroende">Förtroende</span>.</p>
+  </section>
+  <section id="kriterier"></section>
+  <section>
+    <h2>Anteckningar och motivering</h2>
+    <textarea id="anteckningar" placeholder="Dokumentera evidens, verifieringsresultat och varför respektive nivå valdes…"></textarea>
+  </section>
+  <section>
+    <h2>Export</h2>
+    <div class="toolbar">
+      <button id="exportera">Exportera JSON</button>
+      <button id="importera" class="ghost">Importera JSON</button>
+      <input type="file" id="fil" accept="application/json" hidden>
+    </div>
+  </section>
+</main>
+<div id="resultat">
+  <div class="inner">
+    <div class="total-row">
+      <div>
+        <div style="font-size:11px;color:#aaa;text-transform:uppercase;letter-spacing:1px">Viktad autonomigrad</div>
+        <div class="stort" id="totalPoäng">–</div>
+      </div>
+      <div class="meter"><div id="meterBredd"></div></div>
+      <div id="totalProcent" style="font-weight:700;color:var(--orange)">–</div>
+    </div>
+    <div class="nivå-beskrivning" id="nivåText"></div>
+    <div class="bars" id="bars"></div>
+  </div>
+</div>
+<script>
+(() => {
+'use strict';
+const SKALA = [
+  {n:1, label:'Fungerar inte'},
+  {n:2, label:'Koncept / labbtest'},
+  {n:3, label:'Begränsad miljö'},
+  {n:4, label:'Realistisk miljö'},
+  {n:5, label:'Verifierad verklighetstest'}
+];
+const KATEGORI = {
+  1:'funktion', 2:'funktion', 3:'robusthet', 4:'robusthet', 5:'funktion',
+  6:'robusthet', 7:'förtroende', 8:'robusthet', 9:'förtroende', 10:'förtroende',
+  11:'förtroende', 12:'förtroende'
+};
+const KT_LABEL = {funktion:['Funktion','kt-funktion'], robusthet:['Robusthet','kt-robusthet'], förtroende:['Förtroende','kt-förtroende']};
+const KRITERIER = [
+  {namn:'Uppdragstuppfyllelse', frågor:['Uppdragsframgång över typiska scenarier, inte bara happy path','Kompletteringsgrad: partiella framgångar och återupptag av avbrutna uppgifter','Tids- och resurseffektivitet vs manuell drift och fastställda baslinjer']},
+  {namn:'Autonomins nivå och omfattning', frågor:['OODA-loop: i vilka steg (observera, orientera, besluta, agera) ingriper människa?','Beslutsautonomi: planera, prioritera och omprioritera utan operatör','Autonom omplanering vid resursbortfall, nya uppdrag eller ändrad kontext']},
+  {namn:'Robusthet och osäkerhet', frågor:['Prestanda under sensornedslag, degraderad kommunikation och partiella fel','Känslighet för oväntade förhållanden: nytt väder, okända hinder, atypiska objekt','Graceful degradation: förutsägbart beteende istället för totalstopp','Prestanda utanför tränings-/testdata (out-of-distribution)']},
+  {namn:'Säkerhet (safety)', frågor:['Skyddsräckor: geofences, hastighets- och kraftbegränsningar, nödstopp','Felidentifiering och failsafe: varje fel leder till definierat säkert tillstånd','Redundans i kritiska kedjor (sensor-till-aktuator)','Near-miss-analys och incidenthistorik']},
+  {namn:'Interaktion och samverkan', frågor:['Standardiserade gränssnitt: olika leverantörer (API:er, STANAG/ROS-liknande, LLM-agnostiska)','Roll- och kompetensfördelning mellan olikartade enheter','Interoperabilitet i praktiken: versionsblandning, olika förmågor och kommunikationsstandarder','Skalbarhet: beteende vid 3, 30 och 300 enheter']},
+  {namn:'Hantering av fysiska begränsningar', frågor:['Energi/bränsle: budgetering, laddnings-/tankningsplanering, strömoptimering','Underhåll och slitage: prognoser, servicebehov, MTBF','Fysiska marginaler: last, räckvidd, väder- och terrängbegränsningar per enhetstyp']},
+  {namn:'Situationsmedvetenhet', frågor:['Perception: detektions- och klassificeringsnoggrannhet, falsklarm','Datafusion över heterogena sensorer och enheter','Gemensam operativ bild: konsistent världsbild mellan enheter','Tidsaspekter: latens mellan händelse och beslutsunderlag']},
+  {namn:'Kommunikationsberoende', frågor:['Prestanda med full, svag och ingen förbindelse (communication-denied)','Autonomi utanför täckning: uppgifter offline','Bandbreddseffektivitet och prioritering av trafik','Skydd mot avlyssning och spoofing']},
+  {namn:'Människa-på-loopen', frågor:['Arbetsbörda: hur många enheter kan en person övervaka?','Transparens: förklarar systemet varför det valde en åtgärd?','Övertagning (override): snabbhet och enkelhet, hantering av återlämning','Förlitlighetens kalibrering: vet systemet när det är osäkert?']},
+  {namn:'Säkerhet och motståndskraft (security)', frågor:['Autentisering mellan enheter, kommandointegritet, skydd mot illvilliga instruktioner','Resiliens mot intrång i en enhet: förtroende sprids inte vidare','Spårbarhet: loggning av beslut och kommandon för efteranalys']},
+  {namn:'Verifierbarhet och testbarhet', frågor:['Reproducerbara tester: samma scenario, samma resultat','Simuleringsverifiering: sim-to-real gap','Formella metoder eller testtäckning för kritiska beteenden','Certifierbarhet mot standarder (ISO-familjen, sektorsspecifika krav)']},
+  {namn:'Drift och livscykel', frågor:['Uppdatering: ny mjukvara utan driftstopp','Inlärning över tid: bättre över tid, dåliga beteenden kan återkallas','Dokumentation och utbildningsbehov','Leverantörsberoende och öppenhet: öppna gränssnitt, export av data och modeller']}
+];
+const PROFIL_VIKTER = {
+  fysisk:    [2,2,3,3,2,3,2,3,2,3,2,2],
+  digital:   [3,3,2,2,2,1,2,3,3,2,2,2],
+  balanserad:[2,2,2,2,2,2,2,2,2,2,2,2],
+  egen:      null
+};
+const state = {nivå:Array(12).fill(0), vikt:Array(12).fill(2), profil:'fysisk'};
+const $ = id => document.getElementById(id);
+const behåll = 'autonomi-v1';
+try {
+  const sparad = JSON.parse(localStorage.getItem(behåll));
+  if (sparad && Array.isArray(sparad.nivå) && sparad.nivå.length === 12) {
+    state.nivå = sparad.nivå; state.vikt = sparad.vikt || Array(12).fill(2);
+    if (sparad.profil) state.profil = sparad.profil;
+    if (sparad.anteckningar) $('anteckningar').value = sparad.anteckningar;
+  }
+} catch(e) {}
+function spara(){ try { localStorage.setItem(behåll, JSON.stringify({...state, anteckningar:$('anteckningar').value})); } catch(e) {} }
+function byggKriterier(){
+  const värd = $('kriterier'); värd.innerHTML = '';
+  KRITERIER.forEach((k, i) => {
+    const kt = KATEGORI[i+1], [ktNamn, ktKlass] = KT_LABEL[kt];
+    const box = document.createElement('div'); box.className = 'kriterium';
+    const head = document.createElement('div'); head.className = 'head';
+    head.innerHTML = `<span class="num">${String(i+1).padStart(2,'0')}</span><h3>${k.namn}</h3><span class="krav-typ ${ktKlass}">${ktNamn}</span>`;
+    const beskrivning = document.createElement('ul'); beskrivning.className = 'frågor';
+    k.frågor.forEach(f => { const li = document.createElement('li'); li.textContent = f; beskrivning.append(li); });
+    const skala = document.createElement('div'); skala.className = 'skala';
+    SKALA.forEach(s => {
+      const lab = document.createElement('label');
+      const rad = document.createElement('input'); rad.type = 'radio'; rad.name = 'k' + i; rad.value = s.n;
+      rad.checked = state.nivå[i] === s.n;
+      rad.addEventListener('change', () => { state.nivå[i] = s.n; spara(); bygg(); });
+      const nivå = document.createElement('span'); nivå.className = 'nivå'; nivå.textContent = s.n;
+      const lbl = document.createElement('span'); lbl.textContent = s.label;
+      lab.append(rad, nivå, lbl); skala.append(lab);
+    });
+    const viktRad = document.createElement('div'); viktRad.className = 'vikt-row';
+    viktRad.innerHTML = `<label>Vikt (1–5):</label>`;
+    const slider = document.createElement('input'); slider.type = 'range'; slider.min = 1; slider.max = 5; slider.step = 1; slider.value = state.vikt[i];
+    slider.disabled = state.profil !== 'egen';
+    slider.addEventListener('input', () => { state.vikt[i] = +slider.value; viktVärde.textContent = slider.value; spara(); bygg(); });
+    const viktVärde = document.createElement('span'); viktVärde.className = 'vikt-värde'; viktVärde.textContent = state.vikt[i];
+    viktRad.append(slider, viktVärde);
+    box.append(head, beskrivning, skala, viktRad);
+    värd.append(box);
+  });
+}
+function viktadTotal(){
+  let summa = 0, viktSumma = 0;
+  for (let i = 0; i < 12; i++) { summa += state.nivå[i] * state.vikt[i]; viktSumma += state.vikt[i]; }
+  return viktSumma ? (summa / viktSumma) : 0;
+}
+function nivåText(p){
+  if (p <= 0) return 'Ingen utvärdering ännu – välj nivå för varje kriterium.';
+  if (p < 1.5) return 'Nivå 1 – Systemet fungerar inte autonomt i dagsläget.';
+  if (p < 2.5) return 'Nivå 2 – Koncept eller labbtest; begränsad användning utanför kontrollerad miljö.';
+  if (p < 3.5) return 'Nivå 3 – Fungerar autonomt i begränsad miljö; mänskligt ingripande krävs i okända situationer.';
+  if (p < 4.5) return 'Nivå 4 – Fungerar autonomt i realistisk miljö med definierade säkerhetsramar.';
+  return 'Nivå 5 – Bevisat i verifierad verklighetstest; redo för certifiering och skalning.';
+}
+function bygg(){
+  document.querySelectorAll('.skala').forEach((skala, i) => {
+    skala.querySelectorAll('label').forEach((lab, j) => lab.classList.toggle('vald', state.nivå[i] === SKALA[j].n));
+  });
+  document.querySelectorAll('.vikt-row input[type=range]').forEach((s, i) => { s.value = state.vikt[i]; s.disabled = state.profil !== 'egen'; });
+  document.querySelectorAll('.vikt-värde').forEach((v, i) => v.textContent = state.vikt[i]);
+  const t = viktadTotal();
+  $('totalPoäng').textContent = t > 0 ? t.toFixed(2) : '–';
+  const pct = Math.round(t / 5 * 100);
+  $('totalProcent').textContent = t > 0 ? pct + ' %' : '–';
+  $('meterBredd').style.width = pct + '%';
+  $('nivåText').textContent = nivåText(t);
+  const bars = $('bars'); bars.innerHTML = '';
+  KRITERIER.forEach((k, i) => {
+    const b = document.createElement('div'); b.className = 'bar';
+    const höjd = state.nivå[i] / 5 * 100;
+    const färg = state.nivå[i] >= 4 ? 'var(--green)' : state.nivå[i] === 3 ? 'var(--orange)' : 'var(--red)';
+    b.innerHTML = `<span class="poäng">${state.nivå[i] || '–'}</span><div class="kolumn" style="height:${höjd}%;background:${state.nivå[i] ? färg : '#555'}"></div><span class="etikett">${i+1}. ${k.namn}</span>`;
+    bars.append(b);
+  });
+}
+function appliceraProfil(){
+  const p = PROFIL_VIKTER[state.profil];
+  if (p) state.vikt = [...p];
+  spara(); bygg();
+}
+$('profil').value = state.profil;
+$('profil').addEventListener('change', e => { state.profil = e.target.value; appliceraProfil(); });
+$('sättAlla').addEventListener('click', () => { state.nivå = Array(12).fill(3); spara(); bygg(); });
+$('nollställ').addEventListener('click', () => {
+  if (!confirm('Nollställa alla nivåer och anteckningar?')) return;
+  state.nivå = Array(12).fill(0); $('anteckningar').value = ''; spara(); bygg();
+});
+$('anteckningar').addEventListener('input', spara);
+$('exportera').addEventListener('click', () => {
+  const data = { verktyg:'Autonomiutvärdering', datum:new Date().toISOString(), profil:state.profil, nivå:state.nivå, vikt:state.vikt, viktadTotal:+viktadTotal().toFixed(3), anteckningar:$('anteckningar').value,
+    kriterier: KRITERIER.map((k,i) => ({kriterium:i+1, namn:k.namn, nivå:state.nivå[i], vikt:state.vikt[i]})) };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = 'autonomi-utvardering.json'; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+});
+$('importera').addEventListener('click', () => $('fil').click());
+$('fil').addEventListener('change', async () => {
+  const f = $('fil').files[0]; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!Array.isArray(d.nivå) || d.nivå.length !== 12) throw new Error('Ogiltig fil');
+    state.nivå = d.nivå; state.vikt = d.vikt || Array(12).fill(2);
+    state.profil = d.profil || 'egen'; $('profil').value = state.profil;
+    $('anteckningar').value = d.anteckningar || ''; spara(); bygg();
+  } catch(e) { alert('Kunde inte läsa filen: ' + e.message); }
+  $('fil').value = '';
+});
+byggKriterier(); bygg();
+})();
+</script>
+</body>
+</html>
