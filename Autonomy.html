@@ -3,89 +3,210 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Autonomiutvärdering</title>
+<title>Autonomiutvärdering // Tactical HUD</title>
 <style>
-:root{--orange:#FAB900;--gray:#373737;--blue:#00508C;--green:#2E7D32;--red:#B3262D;--bg:#242424;--card:#292929;--line:#444}
+:root{
+  --amber:#FAB900; --amber-dim:#8a6200; --ink:#0b0d0a; --panel:#12140f; --panel2:#181a14;
+  --line:#2e3226; --text:#e8e6df; --muted:#a8a696; --blue:#3fa9f5; --green:#5fd35f; --red:#ff4d4d;
+  --mono:"Consolas","Lucida Console","Courier New",monospace;
+  --hud:"Bahnschrift","Arial Narrow","Segoe UI Condensed","Trebuchet MS",sans-serif;
+}
 *{box-sizing:border-box}
-body{margin:0;font:14px/1.5 "Segoe UI",Arial,sans-serif;background:var(--gray);color:#eee}
-header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:2px solid var(--orange);padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-header h1{margin:0;font-size:18px;color:var(--orange)}
-header .sub{font-size:12px;color:#aaa}
-button,input,select{font:inherit}
-button{border:0;border-radius:5px;background:var(--orange);color:var(--gray);font-weight:700;padding:8px 14px;cursor:pointer}
-button.ghost{background:#555;color:#eee}
-button:disabled{opacity:.45;cursor:default}
-main{max-width:1100px;margin:0 auto;padding:16px}
-section{margin-bottom:22px}
-h2{font-size:16px;color:var(--orange);border-bottom:1px solid var(--line);padding-bottom:6px;margin:0 0 12px}
+html{scroll-behavior:smooth}
+body{
+  margin:0; color:var(--text); font:15px/1.55 var(--hud),Arial,sans-serif; letter-spacing:.02em;
+  background:
+    radial-gradient(1200px 600px at 70% -10%, #1c1f14 0%, transparent 60%),
+    repeating-linear-gradient(0deg, transparent 0 39px, #ffffff07 39px 40px),
+    repeating-linear-gradient(90deg, transparent 0 39px, #ffffff07 39px 40px),
+    var(--ink);
+  min-height:100vh;
+}
+body::after{ /* scanlines */
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:5;
+  background:repeating-linear-gradient(0deg, transparent 0 3px, #00000030 3px 4px);
+  mix-blend-mode:multiply;
+}
+.skip{position:absolute;left:-9999px;top:0;background:var(--amber);color:#000;font-weight:700;padding:10px 16px;z-index:100;text-transform:uppercase;letter-spacing:.1em}
+.skip:focus{left:8px;top:8px}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px;border-radius:2px}
+button,input,select,textarea{font:inherit;color:var(--text)}
+button{
+  border:0;cursor:pointer;text-transform:uppercase;letter-spacing:.12em;font-weight:700;font-size:12px;
+  padding:9px 14px;color:#141204;background:var(--amber);
+  clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);
+}
+button:hover:not(:disabled){background:#ffc21f}
+button:disabled{opacity:.4;cursor:default}
+button.ghost{background:#23261c;color:var(--amber);box-shadow:inset 0 0 0 1px var(--amber-dim)}
+button.ghost:hover:not(:disabled){background:#2e3223}
+button.danger{background:#3a1414;color:var(--red);box-shadow:inset 0 0 0 1px #6e2222}
+input[type=text],select,textarea{background:#0d0f0a;border:1px solid var(--line);border-radius:0;padding:8px 10px}
+input[type=text]:focus,select:focus,textarea:focus{border-color:var(--amber)}
+input[type=range]{accent-color:var(--amber)}
+input[type=radio]{accent-color:var(--amber);width:16px;height:16px}
+
+/* ===== top HUD bar ===== */
+header.hud{
+  position:sticky;top:0;z-index:30;display:flex;gap:14px;align-items:center;flex-wrap:wrap;
+  padding:10px 18px;background:#0e100bcc;backdrop-filter:blur(4px);
+  border-bottom:1px solid var(--line);
+}
+header.hud::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--amber)}
+header.hud .brand{font-weight:800;font-size:17px;letter-spacing:.18em;color:var(--amber);text-transform:uppercase;white-space:nowrap}
+header.hud .brand small{display:block;font-size:9px;letter-spacing:.3em;color:var(--muted);font-weight:400}
+header.hud .spacer{flex:1}
+header.hud label{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);display:flex;align-items:center;gap:8px}
+header.hud select{padding:6px 8px;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+
+main{max-width:1080px;margin:0 auto;padding:18px 16px 220px;position:relative;z-index:10}
+section{margin-bottom:26px}
+h2{
+  font-size:14px;text-transform:uppercase;letter-spacing:.22em;color:var(--amber);
+  margin:0 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line);font-weight:800;
+}
+h2::before{content:"// ";color:var(--amber-dim)}
+.hint{font-size:12px;color:var(--muted);margin:0 0 14px;max-width:75ch}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
-.krav-typ{display:inline-block;font-size:10px;letter-spacing:1px;text-transform:uppercase;border-radius:3px;padding:2px 6px;margin-left:6px;vertical-align:1px}
-.kt-funktion{background:var(--blue);color:#fff}
-.kt-robusthet{background:var(--red);color:#fff}
-.kt-förtroende{background:var(--green);color:#fff}
-.kriterium{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:14px 16px;margin-bottom:12px}
-.kriterium .head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-.kriterium .num{font-size:12px;color:var(--orange);font-weight:700;min-width:24px}
-.kriterium h3{margin:0;font-size:15px}
-.kriterium .beskrivning{font-size:12px;color:#bbb;margin:6px 0 10px}
-.kriterium .frågor{font-size:12px;color:#999;margin:0 0 10px;padding-left:18px}
-.kriterium .frågor li{margin-bottom:2px}
-.skala{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0}
-.skala label{display:flex;flex-direction:column;align-items:center;gap:4px;background:#1e1e1e;border:2px solid var(--line);border-radius:6px;padding:8px 4px;cursor:pointer;text-align:center;font-size:11px;transition:border-color .15s}
-.skala label:hover{border-color:#777}
-.skala input{accent-color:var(--orange);width:16px;height:16px;margin:0}
-.skala label.vald{border-color:var(--orange);background:#3a3320}
-.skala .nivå{font-weight:700;color:var(--orange);font-size:12px}
-.vikt-row{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
-.vikt-row label{font-size:12px;color:#aaa}
-.vikt-row input[type=range]{width:140px;accent-color:var(--orange)}
-.vikt-row .vikt-värde{font-weight:700;color:var(--orange);min-width:34px;text-align:right}
-#resultat{position:sticky;bottom:0;background:var(--bg);border-top:2px solid var(--orange);padding:12px 16px}
-#resultat .inner{max-width:1100px;margin:0 auto}
-.bars{display:flex;gap:4px;align-items:flex-end;height:120px;margin:8px 0}
-.bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;min-width:0}
-.bar .kolumn{width:100%;max-width:38px;border-radius:4px 4px 0 0;background:var(--blue);transition:height .3s}
-.bar .etikett{font-size:9px;color:#999;writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;max-height:70px;overflow:hidden;text-overflow:ellipsis}
-.bar .poäng{font-size:10px;font-weight:700;color:var(--orange)}
-.total-row{display:flex;gap:20px;align-items:center;flex-wrap:wrap;font-size:14px}
-.total-row .stort{font-size:26px;font-weight:800;color:var(--orange)}
-.meter{flex:1;min-width:200px;height:14px;background:#1e1e1e;border-radius:7px;overflow:hidden}
-.meter>div{height:100%;background:linear-gradient(90deg,var(--red),var(--orange),var(--green));width:0;transition:width .4s}
-.nivå-beskrivning{font-size:12px;color:#bbb;margin-top:6px}
-.åtgärd{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-textarea{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--line);border-radius:6px;padding:8px;font:inherit;min-height:60px}
-@media(max-width:720px){.skala{grid-template-columns:repeat(5,1fr)}.skala label{font-size:9px;padding:6px 2px}}
+
+/* ===== corner-bracketed HUD panels ===== */
+.hudbox{position:relative;background:var(--panel);border:1px solid var(--line);padding:14px 16px;margin-bottom:12px}
+.hudbox::before,.hudbox::after{content:"";position:absolute;width:16px;height:16px;pointer-events:none}
+.hudbox::before{top:-1px;left:-1px;border-top:2px solid var(--amber);border-left:2px solid var(--amber)}
+.hudbox::after{bottom:-1px;right:-1px;border-bottom:2px solid var(--amber);border-right:2px solid var(--amber)}
+
+/* ===== criteria ===== */
+fieldset.krit{margin:0 0 12px;padding:14px 16px;background:var(--panel);border:1px solid var(--line);position:relative}
+fieldset.krit::before,fieldset.krit::after{content:"";position:absolute;width:16px;height:16px;pointer-events:none}
+fieldset.krit::before{top:-1px;left:-1px;border-top:2px solid var(--amber);border-left:2px solid var(--amber)}
+fieldset.krit::after{bottom:-1px;right:-1px;border-bottom:2px solid var(--amber);border-right:2px solid var(--amber)}
+fieldset.krit legend{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:0 6px;font-weight:800}
+.knum{font-family:var(--mono);color:var(--amber);font-size:13px}
+.knamn{text-transform:uppercase;letter-spacing:.12em;font-size:14px}
+.krav-typ{font-size:9px;letter-spacing:.14em;text-transform:uppercase;padding:3px 7px;font-weight:700}
+.kt-funktion{background:#0d2a3d;color:var(--blue);box-shadow:inset 0 0 0 1px #1d4a66}
+.kt-robusthet{background:#3a1414;color:var(--red);box-shadow:inset 0 0 0 1px #6e2222}
+.kt-förtroende{background:#12300f;color:var(--green);box-shadow:inset 0 0 0 1px #2a5a22}
+.detalj-toggle{background:none;box-shadow:none;color:var(--muted);padding:4px 8px;font-size:10px;letter-spacing:.14em}
+.detalj-toggle:hover:not(:disabled){color:var(--amber);background:none}
+.ta-bort{margin-left:auto}
+/* Beskrivningar dolda tills hovring/fokus eller expanderad via knappen */
+.detaljer{display:none;margin:10px 0 4px;padding:10px 12px;background:#0d0f0a;border-left:2px solid var(--amber-dim)}
+.krit:hover .detaljer,.krit:focus-within .detaljer,.krit.expanded .detaljer{display:block}
+.detaljer ul{margin:0;padding-left:18px;color:var(--muted);font-size:12.5px}
+.detaljer li{margin-bottom:3px}
+.detaljer li::marker{color:var(--amber)}
+
+/* femgradig skala som HUD-pips */
+.skala{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0 4px}
+.skala label{
+  display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;cursor:pointer;
+  background:#0d0f0a;border:1px solid var(--line);padding:9px 4px;font-size:10.5px;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.06em;transition:border-color .12s,background .12s;
+}
+.skala label:hover{border-color:var(--amber-dim)}
+.skala label .nivå{font-family:var(--mono);font-weight:700;font-size:15px;color:var(--text)}
+.skala label.vald{border-color:var(--amber);background:#2a2408}
+.skala label.vald .nivå{color:var(--amber)}
+.vikt-row{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+.vikt-row label{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.vikt-row input[type=range]{width:150px}
+.vikt-värde{font-family:var(--mono);font-weight:700;color:var(--amber);min-width:2ch;text-align:right}
+
+/* ===== nytt kriterium-formulär ===== */
+#nyttKrit{display:grid;gap:10px}
+#nyttKrit label{display:flex;flex-direction:column;gap:5px;font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+#nyttKrit textarea{min-height:90px;font-size:13px}
+#nyttKrit .rad{display:flex;gap:8px;flex-wrap:wrap}
+
+/* ===== resultat-HUD (fast bottenpanel) ===== */
+#resultat{
+  position:fixed;left:0;right:0;bottom:0;z-index:40;background:#0e100bf2;backdrop-filter:blur(5px);
+  border-top:2px solid var(--amber);padding:10px 18px;
+}
+#resultat::before{content:"";position:absolute;left:0;top:-2px;bottom:0;width:4px;background:var(--amber)}
+#resultat .inner{max-width:1080px;margin:0 auto}
+.total-row{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.total-row .etikett{font-size:10px;text-transform:uppercase;letter-spacing:.2em;color:var(--muted)}
+.stort{font-family:var(--mono);font-size:26px;font-weight:800;color:var(--amber)}
+.meter{flex:1;min-width:160px;height:12px;background:#0d0f0a;border:1px solid var(--line)}
+.meter>div{height:100%;width:0;background:linear-gradient(90deg,var(--red),var(--amber) 55%,var(--green));transition:width .3s}
+.pct{font-family:var(--mono);font-weight:700;color:var(--amber)}
+.nivå-beskrivning{font-size:11.5px;color:var(--muted);margin-top:6px;min-height:1em}
+.bars{display:flex;gap:4px;align-items:flex-end;height:86px;margin-top:8px}
+.bar{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px}
+.bar .kolumn{width:100%;max-width:34px;background:var(--blue);transition:height .25s}
+.bar .poäng{font-family:var(--mono);font-size:10px;font-weight:700;color:var(--amber)}
+.bar .etikett{font-size:8.5px;color:var(--muted);writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;max-height:52px;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase;letter-spacing:.05em}
+
+textarea#anteckningar{width:100%;min-height:70px;background:#0d0f0a;border:1px solid var(--line);padding:10px;font-size:13px}
+@media(max-width:720px){
+  .skala{grid-template-columns:repeat(5,1fr)}
+  .skala label{font-size:8.5px;padding:7px 2px}
+  .stort{font-size:20px}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
 </style>
 </head>
 <body>
-<header>
-  <h1>Autonomiutvärdering</h1>
-  <span class="sub">12 kriterier · femgradig skala · viktning per användningsfall</span>
+<a class="skip" href="#huvudinnehåll">Hoppa till innehåll</a>
+<header class="hud">
+  <div class="brand">Autonomi<small>// tactical evaluation hud</small></div>
+  <div class="spacer"></div>
+  <label for="profil">Profil
+    <select id="profil">
+      <option value="fysisk">Fysisk miljö</option>
+      <option value="digital">Digital miljö</option>
+      <option value="balanserad">Balanserad</option>
+      <option value="egen">Egen viktning</option>
+    </select>
+  </label>
+  <button id="sättAlla">Alla nivå 3</button>
+  <button id="nollställ" class="ghost">Nollställ</button>
 </header>
-<main>
-  <section>
-    <h2>Användningsfall och viktning</h2>
-    <div class="toolbar">
-      <label style="font-size:12px;color:#aaa">Profil:
-        <select id="profil">
-          <option value="fysisk">Fysisk miljö (robotik/fordon) – robusthet & säkerhet väger tyngst</option>
-          <option value="digital">Digital miljö – uppdrag & kommunikation väger tyngst</option>
-          <option value="balanserad">Balanserad – alla kriterier lika</option>
-          <option value="egen">Egen viktning – justera varje kriterium nedan</option>
-        </select>
-      </label>
-      <button id="sättAlla">Sätt alla till nivå 3</button>
-      <button id="nollställ" class="ghost">Nollställ</button>
+<main id="huvudinnehåll">
+  <section aria-labelledby="profil-h">
+    <h2 id="profil-h">Uppdrag &amp; viktning</h2>
+    <p class="hint">Femgradig skala per kriterium: <strong>1</strong> fungerar inte · <strong>2</strong> koncept/labb · <strong>3</strong> begränsad miljö · <strong>4</strong> realistisk miljö · <strong>5</strong> verifierad verklighetstest. Hovra eller fokusera ett kriterium för att visa dess detaljer, eller använd knappen på kortet. Kravtyper: <span class="krav-typ kt-funktion">Funktion</span> <span class="krav-typ kt-robusthet">Robusthet</span> <span class="krav-typ kt-förtroende">Förtroende</span>.</p>
+  </section>
+  <section aria-labelledby="krit-h">
+    <h2 id="krit-h">Utvärderingskriterier</h2>
+    <div id="kriterier"></div>
+    <div class="hudbox">
+      <button id="läggTillBtn" aria-expanded="false" aria-controls="nyttKritBox">+ Lägg till eget kriterium</button>
+      <div id="nyttKritBox" hidden>
+        <form id="nyttKrit" style="margin-top:12px">
+          <label>Namn på kriterium
+            <input type="text" id="nyNamn" required maxlength="80" placeholder="t.ex. Kallstartsförmåga">
+          </label>
+          <label>Kravtyp
+            <select id="nyKt">
+              <option value="funktion">Funktionskrav</option>
+              <option value="robusthet">Robusthetskrav</option>
+              <option value="förtroende">Förtroendekrav</option>
+            </select>
+          </label>
+          <label>Underfrågor (en per rad)
+            <textarea id="nyFrågor" placeholder="Fråga ett&#10;Fråga två"></textarea>
+          </label>
+          <div class="rad">
+            <button type="submit">Lägg till</button>
+            <button type="button" id="avbrytNytt" class="ghost">Avbryt</button>
+          </div>
+        </form>
+      </div>
     </div>
-    <p style="font-size:12px;color:#999">Femgradig skala per kriterium: <b>1</b> fungerar inte · <b>2</b> koncept/testad i labb · <b>3</b> fungerar i begränsad miljö · <b>4</b> fungerar i realistisk miljö · <b>5</b> bevisat i verifierad verklighetstest. Varje kriterium är märkt med kravtyp: <span class="krav-typ kt-funktion">Funktion</span> <span class="krav-typ kt-robusthet">Robusthet</span> <span class="krav-typ kt-förtroende">Förtroende</span>.</p>
   </section>
-  <section id="kriterier"></section>
-  <section>
-    <h2>Anteckningar och motivering</h2>
-    <textarea id="anteckningar" placeholder="Dokumentera evidens, verifieringsresultat och varför respektive nivå valdes…"></textarea>
+  <section aria-labelledby="ant-h">
+    <h2 id="ant-h">Anteckningar &amp; evidens</h2>
+    <label for="anteckningar" class="hint" style="display:block">Dokumentera evidens, verifieringsresultat och motivering för nivåerna.</label>
+    <textarea id="anteckningar"></textarea>
   </section>
-  <section>
-    <h2>Export</h2>
+  <section aria-labelledby="exp-h">
+    <h2 id="exp-h">Data</h2>
     <div class="toolbar">
       <button id="exportera">Exportera JSON</button>
       <button id="importera" class="ghost">Importera JSON</button>
@@ -97,14 +218,14 @@ textarea{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--line);b
   <div class="inner">
     <div class="total-row">
       <div>
-        <div style="font-size:11px;color:#aaa;text-transform:uppercase;letter-spacing:1px">Viktad autonomigrad</div>
-        <div class="stort" id="totalPoäng">–</div>
+        <div class="etikett">Viktad autonomigrad</div>
+        <div class="stort" id="totalPoäng" aria-live="polite">–</div>
       </div>
-      <div class="meter"><div id="meterBredd"></div></div>
-      <div id="totalProcent" style="font-weight:700;color:var(--orange)">–</div>
+      <div class="meter" role="img" aria-label="Visuell mätare för autonomigrad"><div id="meterBredd"></div></div>
+      <div class="pct" id="totalProcent">–</div>
     </div>
     <div class="nivå-beskrivning" id="nivåText"></div>
-    <div class="bars" id="bars"></div>
+    <div class="bars" id="bars" aria-hidden="true"></div>
   </div>
 </div>
 <script>
@@ -112,17 +233,13 @@ textarea{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--line);b
 'use strict';
 const SKALA = [
   {n:1, label:'Fungerar inte'},
-  {n:2, label:'Koncept / labbtest'},
+  {n:2, label:'Koncept / labb'},
   {n:3, label:'Begränsad miljö'},
   {n:4, label:'Realistisk miljö'},
-  {n:5, label:'Verifierad verklighetstest'}
+  {n:5, label:'Verifierad verklighet'}
 ];
-const KATEGORI = {
-  1:'funktion', 2:'funktion', 3:'robusthet', 4:'robusthet', 5:'funktion',
-  6:'robusthet', 7:'förtroende', 8:'robusthet', 9:'förtroende', 10:'förtroende',
-  11:'förtroende', 12:'förtroende'
-};
 const KT_LABEL = {funktion:['Funktion','kt-funktion'], robusthet:['Robusthet','kt-robusthet'], förtroende:['Förtroende','kt-förtroende']};
+const KATEGORI = ['funktion','funktion','robusthet','robusthet','funktion','robusthet','förtroende','robusthet','förtroende','förtroende','förtroende','förtroende'];
 const KRITERIER = [
   {namn:'Uppdragstuppfyllelse', frågor:['Uppdragsframgång över typiska scenarier, inte bara happy path','Kompletteringsgrad: partiella framgångar och återupptag av avbrutna uppgifter','Tids- och resurseffektivitet vs manuell drift och fastställda baslinjer']},
   {namn:'Autonomins nivå och omfattning', frågor:['OODA-loop: i vilka steg (observera, orientera, besluta, agera) ingriper människa?','Beslutsautonomi: planera, prioritera och omprioritera utan operatör','Autonom omplanering vid resursbortfall, nya uppdrag eller ändrad kontext']},
@@ -143,52 +260,105 @@ const PROFIL_VIKTER = {
   balanserad:[2,2,2,2,2,2,2,2,2,2,2,2],
   egen:      null
 };
-const state = {nivå:Array(12).fill(0), vikt:Array(12).fill(2), profil:'fysisk'};
+const state = {nivå:Array(12).fill(0), vikt:Array(12).fill(2), extra:[], profil:'fysisk'};
 const $ = id => document.getElementById(id);
-const behåll = 'autonomi-v1';
+const BEHÅLL = 'autonomi-hud-v2';
 try {
-  const sparad = JSON.parse(localStorage.getItem(behåll));
-  if (sparad && Array.isArray(sparad.nivå) && sparad.nivå.length === 12) {
-    state.nivå = sparad.nivå; state.vikt = sparad.vikt || Array(12).fill(2);
-    if (sparad.profil) state.profil = sparad.profil;
-    if (sparad.anteckningar) $('anteckningar').value = sparad.anteckningar;
+  const s = JSON.parse(localStorage.getItem(BEHÅLL));
+  if (s && Array.isArray(s.nivå) && s.nivå.length === 12) {
+    Object.assign(state, {nivå:s.nivå, vikt:s.vikt || Array(12).fill(2), profil:s.profil || 'fysisk'});
+    if (Array.isArray(s.extra)) state.extra = s.extra.filter(e => e && e.id && e.namn);
+    if (s.anteckningar) $('anteckningar').value = s.anteckningar;
   }
 } catch(e) {}
-function spara(){ try { localStorage.setItem(behåll, JSON.stringify({...state, anteckningar:$('anteckningar').value})); } catch(e) {} }
+function spara(){ try { localStorage.setItem(BEHÅLL, JSON.stringify({...state, anteckningar:$('anteckningar').value})); } catch(e) {} }
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random());
+/* Kombinerad lista: 12 standard + egna. Varje post: {namn, frågor, kt, nivå, vikt, extraId?} */
+function allaKriterier(){
+  const ut = KRITERIER.map((k, i) => ({...k, kt:KATEGORI[i], nivå:state.nivå[i], vikt:state.vikt[i], index:i}));
+  for (const e of state.extra) ut.push({namn:e.namn, frågor:e.frågor, kt:e.kt, nivå:e.nivå, vikt:e.vikt, extraId:e.id});
+  return ut;
+}
 function byggKriterier(){
   const värd = $('kriterier'); värd.innerHTML = '';
-  KRITERIER.forEach((k, i) => {
-    const kt = KATEGORI[i+1], [ktNamn, ktKlass] = KT_LABEL[kt];
-    const box = document.createElement('div'); box.className = 'kriterium';
-    const head = document.createElement('div'); head.className = 'head';
-    head.innerHTML = `<span class="num">${String(i+1).padStart(2,'0')}</span><h3>${k.namn}</h3><span class="krav-typ ${ktKlass}">${ktNamn}</span>`;
-    const beskrivning = document.createElement('ul'); beskrivning.className = 'frågor';
-    k.frågor.forEach(f => { const li = document.createElement('li'); li.textContent = f; beskrivning.append(li); });
+  allaKriterier().forEach((k, i) => {
+    const [ktNamn, ktKlass] = KT_LABEL[k.kt] || KT_LABEL.funktion;
+    const fs = document.createElement('fieldset');
+    fs.className = 'krit';
+    const lg = document.createElement('legend');
+    const detaljId = 'detalj-' + i;
+    lg.innerHTML = `<span class="knum">${String(i+1).padStart(2,'0')}</span>
+      <span class="knamn"></span>
+      <span class="krav-typ ${ktKlass}">${ktNamn}</span>`;
+    lg.querySelector('.knamn').textContent = k.namn;
+    const tgl = document.createElement('button');
+    tgl.className = 'detalj-toggle'; tgl.type = 'button';
+    tgl.setAttribute('aria-expanded', 'false'); tgl.setAttribute('aria-controls', detaljId);
+    tgl.textContent = '▸ Detaljer';
+    tgl.addEventListener('click', () => {
+      const open = fs.classList.toggle('expanded');
+      tgl.setAttribute('aria-expanded', String(open));
+      tgl.textContent = (open ? '▾' : '▸') + ' Detaljer';
+    });
+    lg.append(tgl);
+    if (k.extraId) {
+      const bort = document.createElement('button');
+      bort.type = 'button'; bort.className = 'ta-bort danger'; bort.textContent = 'Ta bort';
+      bort.setAttribute('aria-label', 'Ta bort kriterium ' + k.namn);
+      bort.addEventListener('click', () => {
+        if (!confirm('Ta bort "' + k.namn + '"?')) return;
+        state.extra = state.extra.filter(e => e.id !== k.extraId);
+        spara(); byggKriterier(); bygg();
+      });
+      lg.append(bort);
+    }
+    fs.append(lg);
+    const det = document.createElement('div');
+    det.className = 'detaljer'; det.id = detaljId;
+    const ul = document.createElement('ul');
+    (k.frågor && k.frågor.length ? k.frågor : ['Inga underfrågor definierade.']).forEach(f => {
+      const li = document.createElement('li'); li.textContent = f; ul.append(li);
+    });
+    det.append(ul); fs.append(det);
     const skala = document.createElement('div'); skala.className = 'skala';
+    skala.setAttribute('role', 'radiogroup');
+    skala.setAttribute('aria-label', 'Nivå för ' + k.namn);
     SKALA.forEach(s => {
       const lab = document.createElement('label');
-      const rad = document.createElement('input'); rad.type = 'radio'; rad.name = 'k' + i; rad.value = s.n;
-      rad.checked = state.nivå[i] === s.n;
-      rad.addEventListener('change', () => { state.nivå[i] = s.n; spara(); bygg(); });
+      const rad = document.createElement('input');
+      rad.type = 'radio'; rad.name = 'k' + i; rad.value = s.n;
+      rad.checked = k.nivå === s.n;
+      rad.addEventListener('change', () => {
+        if (k.extraId) { const e = state.extra.find(x => x.id === k.extraId); if (e) e.nivå = s.n; }
+        else state.nivå[k.index] = s.n;
+        spara(); bygg();
+      });
       const nivå = document.createElement('span'); nivå.className = 'nivå'; nivå.textContent = s.n;
       const lbl = document.createElement('span'); lbl.textContent = s.label;
       lab.append(rad, nivå, lbl); skala.append(lab);
     });
+    fs.append(skala);
     const viktRad = document.createElement('div'); viktRad.className = 'vikt-row';
-    viktRad.innerHTML = `<label>Vikt (1–5):</label>`;
-    const slider = document.createElement('input'); slider.type = 'range'; slider.min = 1; slider.max = 5; slider.step = 1; slider.value = state.vikt[i];
+    const vl = document.createElement('label'); vl.textContent = 'Vikt (1–5)';
+    const slider = document.createElement('input');
+    slider.type = 'range'; slider.min = 1; slider.max = 5; slider.step = 1; slider.value = k.vikt;
+    slider.setAttribute('aria-label', 'Vikt för ' + k.namn);
     slider.disabled = state.profil !== 'egen';
-    slider.addEventListener('input', () => { state.vikt[i] = +slider.value; viktVärde.textContent = slider.value; spara(); bygg(); });
-    const viktVärde = document.createElement('span'); viktVärde.className = 'vikt-värde'; viktVärde.textContent = state.vikt[i];
-    viktRad.append(slider, viktVärde);
-    box.append(head, beskrivning, skala, viktRad);
-    värd.append(box);
+    slider.addEventListener('input', () => {
+      if (k.extraId) { const e = state.extra.find(x => x.id === k.extraId); if (e) e.vikt = +slider.value; }
+      else state.vikt[k.index] = +slider.value;
+      spara(); bygg();
+    });
+    const vv = document.createElement('span'); vv.className = 'vikt-värde'; vv.textContent = k.vikt;
+    viktRad.append(vl, slider, vv); fs.append(viktRad);
+    värd.append(fs);
   });
 }
 function viktadTotal(){
+  const alla = allaKriterier();
   let summa = 0, viktSumma = 0;
-  for (let i = 0; i < 12; i++) { summa += state.nivå[i] * state.vikt[i]; viktSumma += state.vikt[i]; }
-  return viktSumma ? (summa / viktSumma) : 0;
+  for (const k of alla) { summa += k.nivå * k.vikt; viktSumma += k.vikt; }
+  return viktSumma ? summa / viktSumma : 0;
 }
 function nivåText(p){
   if (p <= 0) return 'Ingen utvärdering ännu – välj nivå för varje kriterium.';
@@ -199,23 +369,25 @@ function nivåText(p){
   return 'Nivå 5 – Bevisat i verifierad verklighetstest; redo för certifiering och skalning.';
 }
 function bygg(){
-  document.querySelectorAll('.skala').forEach((skala, i) => {
-    skala.querySelectorAll('label').forEach((lab, j) => lab.classList.toggle('vald', state.nivå[i] === SKALA[j].n));
+  const alla = allaKriterier();
+  document.querySelectorAll('#kriterier .krit').forEach((fs, i) => {
+    const k = alla[i]; if (!k) return;
+    fs.querySelectorAll('.skala label').forEach((lab, j) => lab.classList.toggle('vald', k.nivå === SKALA[j].n));
+    const slider = fs.querySelector('input[type=range]');
+    if (slider) { slider.value = k.vikt; slider.disabled = state.profil !== 'egen'; }
+    const vv = fs.querySelector('.vikt-värde'); if (vv) vv.textContent = k.vikt;
   });
-  document.querySelectorAll('.vikt-row input[type=range]').forEach((s, i) => { s.value = state.vikt[i]; s.disabled = state.profil !== 'egen'; });
-  document.querySelectorAll('.vikt-värde').forEach((v, i) => v.textContent = state.vikt[i]);
   const t = viktadTotal();
   $('totalPoäng').textContent = t > 0 ? t.toFixed(2) : '–';
   const pct = Math.round(t / 5 * 100);
-  $('totalProcent').textContent = t > 0 ? pct + ' %' : '–';
+  $('totalProcent').textContent = t > 0 ? pct + '%' : '–';
   $('meterBredd').style.width = pct + '%';
   $('nivåText').textContent = nivåText(t);
   const bars = $('bars'); bars.innerHTML = '';
-  KRITERIER.forEach((k, i) => {
+  alla.forEach((k, i) => {
     const b = document.createElement('div'); b.className = 'bar';
-    const höjd = state.nivå[i] / 5 * 100;
-    const färg = state.nivå[i] >= 4 ? 'var(--green)' : state.nivå[i] === 3 ? 'var(--orange)' : 'var(--red)';
-    b.innerHTML = `<span class="poäng">${state.nivå[i] || '–'}</span><div class="kolumn" style="height:${höjd}%;background:${state.nivå[i] ? färg : '#555'}"></div><span class="etikett">${i+1}. ${k.namn}</span>`;
+    const färg = k.nivå >= 4 ? 'var(--green)' : k.nivå === 3 ? 'var(--amber)' : 'var(--red)';
+    b.innerHTML = `<span class="poäng">${k.nivå || '–'}</span><div class="kolumn" style="height:${k.nivå/5*100}%;background:${k.nivå ? färg : '#3a3d30'}"></div><span class="etikett">${i+1}. ${k.namn}</span>`;
     bars.append(b);
   });
 }
@@ -226,15 +398,40 @@ function appliceraProfil(){
 }
 $('profil').value = state.profil;
 $('profil').addEventListener('change', e => { state.profil = e.target.value; appliceraProfil(); });
-$('sättAlla').addEventListener('click', () => { state.nivå = Array(12).fill(3); spara(); bygg(); });
+$('sättAlla').addEventListener('click', () => {
+  state.nivå = Array(12).fill(3);
+  state.extra.forEach(e => e.nivå = 3);
+  spara(); byggKriterier(); bygg();
+});
 $('nollställ').addEventListener('click', () => {
-  if (!confirm('Nollställa alla nivåer och anteckningar?')) return;
-  state.nivå = Array(12).fill(0); $('anteckningar').value = ''; spara(); bygg();
+  if (!confirm('Nollställa alla nivåer och anteckningar? Egna kriterier finns kvar.')) return;
+  state.nivå = Array(12).fill(0); state.extra.forEach(e => e.nivå = 0);
+  $('anteckningar').value = ''; spara(); byggKriterier(); bygg();
 });
 $('anteckningar').addEventListener('input', spara);
+$('läggTillBtn').addEventListener('click', () => {
+  const box = $('nyttKritBox'); const öppen = box.hidden;
+  box.hidden = !öppen;
+  $('läggTillBtn').setAttribute('aria-expanded', String(öppen));
+  if (öppen) $('nyNamn').focus();
+});
+$('avbrytNytt').addEventListener('click', () => {
+  $('nyttKritBox').hidden = true; $('läggTillBtn').setAttribute('aria-expanded', 'false'); $('läggTillBtn').focus();
+});
+$('nyttKrit').addEventListener('submit', e => {
+  e.preventDefault();
+  const namn = $('nyNamn').value.trim();
+  if (!namn) return;
+  const frågor = $('nyFrågor').value.split('\n').map(s => s.trim()).filter(Boolean);
+  state.extra.push({id:uid(), namn, kt:$('nyKt').value, frågor, nivå:0, vikt:2});
+  $('nyttKrit').reset(); $('nyttKritBox').hidden = true; $('läggTillBtn').setAttribute('aria-expanded', 'false');
+  spara(); byggKriterier(); bygg(); $('läggTillBtn').focus();
+});
 $('exportera').addEventListener('click', () => {
-  const data = { verktyg:'Autonomiutvärdering', datum:new Date().toISOString(), profil:state.profil, nivå:state.nivå, vikt:state.vikt, viktadTotal:+viktadTotal().toFixed(3), anteckningar:$('anteckningar').value,
-    kriterier: KRITERIER.map((k,i) => ({kriterium:i+1, namn:k.namn, nivå:state.nivå[i], vikt:state.vikt[i]})) };
+  const alla = allaKriterier();
+  const data = {verktyg:'Autonomiutvärdering HUD', datum:new Date().toISOString(), profil:state.profil,
+    viktadTotal:+viktadTotal().toFixed(3), anteckningar:$('anteckningar').value,
+    kriterier:alla.map((k, i) => ({nummer:i+1, namn:k.namn, kravtyp:k.kt, nivå:k.nivå, vikt:k.vikt, eget:!!k.extraId}))};
   const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
   const url = URL.createObjectURL(blob), a = document.createElement('a');
   a.href = url; a.download = 'autonomi-utvardering.json'; a.click();
@@ -245,11 +442,16 @@ $('fil').addEventListener('change', async () => {
   const f = $('fil').files[0]; if (!f) return;
   try {
     const d = JSON.parse(await f.text());
-    if (!Array.isArray(d.nivå) || d.nivå.length !== 12) throw new Error('Ogiltig fil');
-    state.nivå = d.nivå; state.vikt = d.vikt || Array(12).fill(2);
+    if (!Array.isArray(d.kriterier)) throw new Error('Ogiltig fil');
+    const std = d.kriterier.filter(k => !k.eget).slice(0, 12);
+    if (std.length !== 12) throw new Error('Filen måste innehålla 12 standardkriterier');
+    state.nivå = std.map(k => k.nivå || 0);
+    state.vikt = std.map(k => k.vikt || 2);
+    state.extra = d.kriterier.filter(k => k.eget).map(k => ({id:uid(), namn:k.namn, kt:k.kravtyp || 'funktion', frågor:[], nivå:k.nivå || 0, vikt:k.vikt || 2}));
     state.profil = d.profil || 'egen'; $('profil').value = state.profil;
-    $('anteckningar').value = d.anteckningar || ''; spara(); bygg();
-  } catch(e) { alert('Kunde inte läsa filen: ' + e.message); }
+    $('anteckningar').value = d.anteckningar || '';
+    spara(); byggKriterier(); bygg();
+  } catch(err) { alert('Kunde inte läsa filen: ' + err.message); }
   $('fil').value = '';
 });
 byggKriterier(); bygg();
