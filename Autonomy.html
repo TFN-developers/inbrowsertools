@@ -24,9 +24,13 @@ h2{font-size:16px;color:var(--orange);border-bottom:1px solid var(--line);paddin
 .kt-robusthet{background:var(--red);color:#fff}
 .kt-förtroende{background:var(--green);color:#fff}
 .kriterium{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:14px 16px;margin-bottom:12px}
+.kriterium.urval{opacity:.45}
 .kriterium .head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .kriterium .num{font-size:12px;color:var(--orange);font-weight:700;min-width:24px}
 .kriterium h3{margin:0;font-size:15px}
+.inkl{display:flex;align-items:center;gap:5px;margin-left:auto;font-size:11px;color:#aaa;cursor:pointer;user-select:none}
+.inkl input{accent-color:var(--orange);width:15px;height:15px;margin:0}
+.ta-bort{padding:4px 9px;font-size:11px}
 .kriterium .beskrivning{font-size:12px;color:#bbb;margin:6px 0 10px}
 .kriterium .frågor{font-size:12px;color:#999;margin:0 0 0;padding-left:18px;max-height:0;opacity:0;visibility:hidden;overflow:hidden;transition:max-height .2s ease,opacity .15s ease,visibility 0s,margin 0s}
 .kriterium .frågor li{margin-bottom:2px}
@@ -43,10 +47,16 @@ h2{font-size:16px;color:var(--orange);border-bottom:1px solid var(--line);paddin
 .vikt-row label{font-size:12px;color:#aaa}
 .vikt-row input[type=range]{width:140px;accent-color:var(--orange)}
 .vikt-row .vikt-värde{font-weight:700;color:var(--orange);min-width:34px;text-align:right}
+.nytt-krit{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:14px 16px;margin-bottom:12px}
+.nytt-krit label{display:flex;flex-direction:column;gap:5px;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#aaa;margin-bottom:10px}
+.nytt-krit input[type=text],.nytt-krit select,.nytt-krit textarea{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--line);border-radius:5px;padding:7px 9px}
+.nytt-krit textarea{min-height:70px}
+#rapportText{background:#1e1e1e;border:1px solid var(--line);border-radius:6px;padding:12px;font:12px/1.6 Consolas,"Courier New",monospace;white-space:pre-wrap;max-height:320px;overflow:auto;color:#ddd}
 #resultat{position:sticky;bottom:0;background:var(--bg);border-top:2px solid var(--orange);padding:12px 16px}
 #resultat .inner{max-width:1100px;margin:0 auto}
 .bars{display:flex;gap:4px;align-items:flex-end;height:120px;margin:8px 0}
 .bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;min-width:0}
+.bar.urval{opacity:.25}
 .bar .kolumn{width:100%;max-width:38px;border-radius:4px 4px 0 0;background:var(--blue);transition:height .3s}
 .bar .etikett{font-size:9px;color:#999;writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;max-height:70px;overflow:hidden;text-overflow:ellipsis}
 .bar .poäng{font-size:10px;font-weight:700;color:var(--orange)}
@@ -63,7 +73,7 @@ textarea{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--line);b
 <body>
 <header>
   <h1>Autonomiutvärdering</h1>
-  <span class="sub">12 kriterier · femgradig skala · viktning per användningsfall</span>
+  <span class="sub">femgradig skala · viktning per användningsfall · välj vad som ska ingå i rapporten</span>
 </header>
 <main>
   <section>
@@ -80,9 +90,39 @@ textarea{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--line);b
       <button id="sättAlla">Sätt alla till nivå 3</button>
       <button id="nollställ" class="ghost">Nollställ</button>
     </div>
-    <p style="font-size:12px;color:#999">Femgradig skala per kriterium: <b>1</b> fungerar inte · <b>2</b> koncept/testad i labb · <b>3</b> fungerar i begränsad miljö · <b>4</b> fungerar i realistisk miljö · <b>5</b> bevisat i verifierad verklighetstest. Varje kriterium är märkt med kravtyp: <span class="krav-typ kt-funktion">Funktion</span> <span class="krav-typ kt-robusthet">Robusthet</span> <span class="krav-typ kt-förtroende">Förtroende</span>.</p>
+    <p style="font-size:12px;color:#999">Femgradig skala per kriterium: <b>1</b> fungerar inte · <b>2</b> koncept/testad i labb · <b>3</b> fungerar i begränsad miljö · <b>4</b> fungerar i realistisk miljö · <b>5</b> bevisat i verifierad verklighetstest. Varje kriterium är märkt med kravtyp: <span class="krav-typ kt-funktion">Funktion</span> <span class="krav-typ kt-robusthet">Robusthet</span> <span class="krav-typ kt-förtroende">Förtroende</span>. Bocka i <b>“I rapport”</b> för de utvärderingar som ska ingå – avbockade räknas inte med i totalsumman eller rapporten.</p>
   </section>
   <section id="kriterier"></section>
+  <section>
+    <div class="toolbar">
+      <button id="läggTillBtn">+ Lägg till ny utvärdering</button>
+    </div>
+    <div id="nyttKritBox" class="nytt-krit" hidden>
+      <form id="nyttKrit">
+        <label>Namn
+          <input type="text" id="nyNamn" required maxlength="80" placeholder="t.ex. Kallstartsförmåga">
+        </label>
+        <label>Kravtyp
+          <select id="nyKt">
+            <option value="funktion">Funktionskrav</option>
+            <option value="robusthet">Robusthetskrav</option>
+            <option value="förtroende">Förtroendekrav</option>
+          </select>
+        </label>
+        <label>Beskrivande punkter (en per rad)
+          <textarea id="nyFrågor" placeholder="Första punkten&#10;Andra punkten"></textarea>
+        </label>
+        <div class="toolbar">
+          <button type="submit">Lägg till</button>
+          <button type="button" id="avbrytNytt" class="ghost">Avbryt</button>
+        </div>
+      </form>
+    </div>
+  </section>
+  <section>
+    <h2>Rapport (valda utvärderingar)</h2>
+    <pre id="rapportText"></pre>
+  </section>
   <section>
     <h2>Anteckningar och motivering</h2>
     <textarea id="anteckningar" placeholder="Dokumentera evidens, verifieringsresultat och varför respektive nivå valdes…"></textarea>
@@ -100,7 +140,7 @@ textarea{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--line);b
   <div class="inner">
     <div class="total-row">
       <div>
-        <div style="font-size:11px;color:#aaa;text-transform:uppercase;letter-spacing:1px">Viktad autonomigrad</div>
+        <div style="font-size:11px;color:#aaa;text-transform:uppercase;letter-spacing:1px">Viktad autonomigrad (valda)</div>
         <div class="stort" id="totalPoäng">–</div>
       </div>
       <div class="meter"><div id="meterBredd"></div></div>
@@ -120,11 +160,7 @@ const SKALA = [
   {n:4, label:'Realistisk miljö'},
   {n:5, label:'Verifierad verklighetstest'}
 ];
-const KATEGORI = {
-  1:'funktion', 2:'funktion', 3:'robusthet', 4:'robusthet', 5:'funktion',
-  6:'robusthet', 7:'förtroende', 8:'robusthet', 9:'förtroende', 10:'förtroende',
-  11:'förtroende', 12:'förtroende'
-};
+const KATEGORI = ['funktion','funktion','robusthet','robusthet','funktion','robusthet','förtroende','robusthet','förtroende','förtroende','förtroende','förtroende'];
 const KT_LABEL = {funktion:['Funktion','kt-funktion'], robusthet:['Robusthet','kt-robusthet'], förtroende:['Förtroende','kt-förtroende']};
 const KRITERIER = [
   {namn:'Uppdragstuppfyllelse', frågor:['Uppdragsframgång över typiska scenarier, inte bara happy path','Kompletteringsgrad: partiella framgångar och återupptag av avbrutna uppgifter','Tids- och resurseffektivitet vs manuell drift och fastställda baslinjer']},
@@ -146,43 +182,84 @@ const PROFIL_VIKTER = {
   balanserad:[2,2,2,2,2,2,2,2,2,2,2,2],
   egen:      null
 };
-const state = {nivå:Array(12).fill(0), vikt:Array(12).fill(2), profil:'fysisk'};
+const state = {nivå:Array(12).fill(0), vikt:Array(12).fill(2), inkludera:Array(12).fill(true), extra:[], profil:'fysisk'};
 const $ = id => document.getElementById(id);
 const behåll = 'autonomi-v1';
 try {
   const sparad = JSON.parse(localStorage.getItem(behåll));
   if (sparad && Array.isArray(sparad.nivå) && sparad.nivå.length === 12) {
     state.nivå = sparad.nivå; state.vikt = sparad.vikt || Array(12).fill(2);
+    if (Array.isArray(sparad.inkludera) && sparad.inkludera.length === 12) state.inkludera = sparad.inkludera;
+    if (Array.isArray(sparad.extra)) state.extra = sparad.extra.filter(e => e && e.id && e.namn);
     if (sparad.profil) state.profil = sparad.profil;
     if (sparad.anteckningar) $('anteckningar').value = sparad.anteckningar;
   }
 } catch(e) {}
 function spara(){ try { localStorage.setItem(behåll, JSON.stringify({...state, anteckningar:$('anteckningar').value})); } catch(e) {} }
+const uid = () => (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Date.now() + '-' + Math.random();
+/* Sammanställd lista: 12 standard + egna. */
+function allaKriterier(){
+  const ut = KRITERIER.map((k, i) => ({namn:k.namn, frågor:k.frågor, kt:KATEGORI[i], nivå:state.nivå[i], vikt:state.vikt[i], inkludera:state.inkludera[i], index:i}));
+  for (const e of state.extra) ut.push({namn:e.namn, frågor:e.frågor, kt:e.kt, nivå:e.nivå, vikt:e.vikt, inkludera:e.inkludera, extraId:e.id});
+  return ut;
+}
 function byggKriterier(){
   const värd = $('kriterier'); värd.innerHTML = '';
-  KRITERIER.forEach((k, i) => {
-    const kt = KATEGORI[i+1], [ktNamn, ktKlass] = KT_LABEL[kt];
-    const box = document.createElement('div'); box.className = 'kriterium';
+  allaKriterier().forEach((k, i) => {
+    const [ktNamn, ktKlass] = KT_LABEL[k.kt] || KT_LABEL.funktion;
+    const box = document.createElement('div');
+    box.className = 'kriterium' + (k.inkludera ? '' : ' urval');
     const head = document.createElement('div'); head.className = 'head';
-    head.innerHTML = `<span class="num">${String(i+1).padStart(2,'0')}</span><h3>${k.namn}</h3><span class="krav-typ ${ktKlass}">${ktNamn}</span>`;
+    head.innerHTML = `<span class="num">${String(i+1).padStart(2,'0')}</span><h3></h3><span class="krav-typ ${ktKlass}">${ktNamn}</span>`;
+    head.querySelector('h3').textContent = k.namn;
+    const inkl = document.createElement('label'); inkl.className = 'inkl';
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = k.inkludera;
+    cb.setAttribute('aria-label', 'Inkludera ' + k.namn + ' i rapporten');
+    cb.addEventListener('change', () => {
+      if (k.extraId) { const e = state.extra.find(x => x.id === k.extraId); if (e) e.inkludera = cb.checked; }
+      else state.inkludera[k.index] = cb.checked;
+      spara(); bygg();
+    });
+    inkl.append(cb, document.createTextNode('I rapport'));
+    head.append(inkl);
+    if (k.extraId) {
+      const bort = document.createElement('button');
+      bort.type = 'button'; bort.className = 'ghost ta-bort'; bort.textContent = 'Ta bort';
+      bort.setAttribute('aria-label', 'Ta bort utvärdering ' + k.namn);
+      bort.addEventListener('click', () => {
+        if (!confirm('Ta bort "' + k.namn + '"?')) return;
+        state.extra = state.extra.filter(e => e.id !== k.extraId);
+        spara(); byggKriterier(); bygg();
+      });
+      head.append(bort);
+    }
     const beskrivning = document.createElement('ul'); beskrivning.className = 'frågor';
-    k.frågor.forEach(f => { const li = document.createElement('li'); li.textContent = f; beskrivning.append(li); });
+    (k.frågor && k.frågor.length ? k.frågor : ['Inga beskrivande punkter.']).forEach(f => { const li = document.createElement('li'); li.textContent = f; beskrivning.append(li); });
     const skala = document.createElement('div'); skala.className = 'skala';
     SKALA.forEach(s => {
       const lab = document.createElement('label');
       const rad = document.createElement('input'); rad.type = 'radio'; rad.name = 'k' + i; rad.value = s.n;
-      rad.checked = state.nivå[i] === s.n;
-      rad.addEventListener('change', () => { state.nivå[i] = s.n; spara(); bygg(); });
+      rad.checked = k.nivå === s.n;
+      rad.addEventListener('change', () => {
+        if (k.extraId) { const e = state.extra.find(x => x.id === k.extraId); if (e) e.nivå = s.n; }
+        else state.nivå[k.index] = s.n;
+        spara(); bygg();
+      });
       const nivå = document.createElement('span'); nivå.className = 'nivå'; nivå.textContent = s.n;
       const lbl = document.createElement('span'); lbl.textContent = s.label;
       lab.append(rad, nivå, lbl); skala.append(lab);
     });
     const viktRad = document.createElement('div'); viktRad.className = 'vikt-row';
     viktRad.innerHTML = `<label>Vikt (1–5):</label>`;
-    const slider = document.createElement('input'); slider.type = 'range'; slider.min = 1; slider.max = 5; slider.step = 1; slider.value = state.vikt[i];
+    const slider = document.createElement('input'); slider.type = 'range'; slider.min = 1; slider.max = 5; slider.step = 1; slider.value = k.vikt;
+    slider.setAttribute('aria-label', 'Vikt för ' + k.namn);
     slider.disabled = state.profil !== 'egen';
-    slider.addEventListener('input', () => { state.vikt[i] = +slider.value; viktVärde.textContent = slider.value; spara(); bygg(); });
-    const viktVärde = document.createElement('span'); viktVärde.className = 'vikt-värde'; viktVärde.textContent = state.vikt[i];
+    slider.addEventListener('input', () => {
+      if (k.extraId) { const e = state.extra.find(x => x.id === k.extraId); if (e) e.vikt = +slider.value; }
+      else state.vikt[k.index] = +slider.value;
+      spara(); bygg();
+    });
+    const viktVärde = document.createElement('span'); viktVärde.className = 'vikt-värde'; viktVärde.textContent = k.vikt;
     viktRad.append(slider, viktVärde);
     box.append(head, beskrivning, skala, viktRad);
     värd.append(box);
@@ -190,8 +267,11 @@ function byggKriterier(){
 }
 function viktadTotal(){
   let summa = 0, viktSumma = 0;
-  for (let i = 0; i < 12; i++) { summa += state.nivå[i] * state.vikt[i]; viktSumma += state.vikt[i]; }
-  return viktSumma ? (summa / viktSumma) : 0;
+  for (const k of allaKriterier()) {
+    if (!k.inkludera) continue;
+    summa += k.nivå * k.vikt; viktSumma += k.vikt;
+  }
+  return viktSumma ? summa / viktSumma : 0;
 }
 function nivåText(p){
   if (p <= 0) return 'Ingen utvärdering ännu – välj nivå för varje kriterium.';
@@ -201,12 +281,27 @@ function nivåText(p){
   if (p < 4.5) return 'Nivå 4 – Fungerar autonomt i realistisk miljö med definierade säkerhetsramar.';
   return 'Nivå 5 – Bevisat i verifierad verklighetstest; redo för certifiering och skalning.';
 }
-function bygg(){
-  document.querySelectorAll('.skala').forEach((skala, i) => {
-    skala.querySelectorAll('label').forEach((lab, j) => lab.classList.toggle('vald', state.nivå[i] === SKALA[j].n));
+function byggRapport(alla, t){
+  const valda = alla.filter(k => k.inkludera);
+  const rader = ['# Autonomiutvärdering – rapport', '', `Datum: ${new Date().toISOString().slice(0,10)} · Profil: ${state.profil} · Viktad autonomigrad: **${t > 0 ? t.toFixed(2) : '–'} / 5** (${valda.length} av ${alla.length} utvärderingar)`, ''];
+  valda.forEach((k, i) => {
+    const [ktNamn] = KT_LABEL[k.kt] || KT_LABEL.funktion;
+    rader.push(`${i+1}. **${k.namn}** (${ktNamn}) – nivå ${k.nivå || '–'}/5, vikt ${k.vikt}`);
   });
-  document.querySelectorAll('.vikt-row input[type=range]').forEach((s, i) => { s.value = state.vikt[i]; s.disabled = state.profil !== 'egen'; });
-  document.querySelectorAll('.vikt-värde').forEach((v, i) => v.textContent = state.vikt[i]);
+  if ($('anteckningar').value.trim()) rader.push('', '## Anteckningar', $('anteckningar').value.trim());
+  $('rapportText').textContent = rader.join('\n');
+}
+function bygg(){
+  const alla = allaKriterier();
+  document.querySelectorAll('#kriterier .kriterium').forEach((box, i) => {
+    const k = alla[i]; if (!k) return;
+    box.classList.toggle('urval', !k.inkludera);
+    const cb = box.querySelector('.inkl input'); if (cb) cb.checked = k.inkludera;
+    box.querySelectorAll('.skala label').forEach((lab, j) => lab.classList.toggle('vald', k.nivå === SKALA[j].n));
+    const slider = box.querySelector('input[type=range]');
+    if (slider) { slider.value = k.vikt; slider.disabled = state.profil !== 'egen'; }
+    const vv = box.querySelector('.vikt-värde'); if (vv) vv.textContent = k.vikt;
+  });
   const t = viktadTotal();
   $('totalPoäng').textContent = t > 0 ? t.toFixed(2) : '–';
   const pct = Math.round(t / 5 * 100);
@@ -214,13 +309,14 @@ function bygg(){
   $('meterBredd').style.width = pct + '%';
   $('nivåText').textContent = nivåText(t);
   const bars = $('bars'); bars.innerHTML = '';
-  KRITERIER.forEach((k, i) => {
-    const b = document.createElement('div'); b.className = 'bar';
-    const höjd = state.nivå[i] / 5 * 100;
-    const färg = state.nivå[i] >= 4 ? 'var(--green)' : state.nivå[i] === 3 ? 'var(--orange)' : 'var(--red)';
-    b.innerHTML = `<span class="poäng">${state.nivå[i] || '–'}</span><div class="kolumn" style="height:${höjd}%;background:${state.nivå[i] ? färg : '#555'}"></div><span class="etikett">${i+1}. ${k.namn}</span>`;
+  alla.forEach((k, i) => {
+    const b = document.createElement('div'); b.className = 'bar' + (k.inkludera ? '' : ' urval');
+    const höjd = k.nivå / 5 * 100;
+    const färg = k.nivå >= 4 ? 'var(--green)' : k.nivå === 3 ? 'var(--orange)' : 'var(--red)';
+    b.innerHTML = `<span class="poäng">${k.nivå || '–'}</span><div class="kolumn" style="height:${höjd}%;background:${k.nivå ? färg : '#555'}"></div><span class="etikett">${i+1}. ${k.namn}</span>`;
     bars.append(b);
   });
+  byggRapport(alla, t);
 }
 function appliceraProfil(){
   const p = PROFIL_VIKTER[state.profil];
@@ -229,15 +325,37 @@ function appliceraProfil(){
 }
 $('profil').value = state.profil;
 $('profil').addEventListener('change', e => { state.profil = e.target.value; appliceraProfil(); });
-$('sättAlla').addEventListener('click', () => { state.nivå = Array(12).fill(3); spara(); bygg(); });
-$('nollställ').addEventListener('click', () => {
-  if (!confirm('Nollställa alla nivåer och anteckningar?')) return;
-  state.nivå = Array(12).fill(0); $('anteckningar').value = ''; spara(); bygg();
+$('sättAlla').addEventListener('click', () => {
+  state.nivå = Array(12).fill(3);
+  state.extra.forEach(e => e.nivå = 3);
+  spara(); byggKriterier(); bygg();
 });
-$('anteckningar').addEventListener('input', spara);
+$('nollställ').addEventListener('click', () => {
+  if (!confirm('Nollställa alla nivåer och anteckningar? Utval och egna utvärderingar finns kvar.')) return;
+  state.nivå = Array(12).fill(0); state.extra.forEach(e => e.nivå = 0);
+  $('anteckningar').value = ''; spara(); byggKriterier(); bygg();
+});
+$('anteckningar').addEventListener('input', () => { spara(); bygg(); });
+$('läggTillBtn').addEventListener('click', () => {
+  const box = $('nyttKritBox'); box.hidden = !box.hidden;
+  if (!box.hidden) $('nyNamn').focus();
+});
+$('avbrytNytt').addEventListener('click', () => { $('nyttKritBox').hidden = true; $('läggTillBtn').focus(); });
+$('nyttKrit').addEventListener('submit', e => {
+  e.preventDefault();
+  const namn = $('nyNamn').value.trim();
+  if (!namn) return;
+  const frågor = $('nyFrågor').value.split('\n').map(s => s.trim()).filter(Boolean);
+  state.extra.push({id:uid(), namn, kt:$('nyKt').value, frågor, nivå:0, vikt:2, inkludera:true});
+  $('nyttKrit').reset(); $('nyttKritBox').hidden = true;
+  spara(); byggKriterier(); bygg(); $('läggTillBtn').focus();
+});
 $('exportera').addEventListener('click', () => {
-  const data = { verktyg:'Autonomiutvärdering', datum:new Date().toISOString(), profil:state.profil, nivå:state.nivå, vikt:state.vikt, viktadTotal:+viktadTotal().toFixed(3), anteckningar:$('anteckningar').value,
-    kriterier: KRITERIER.map((k,i) => ({kriterium:i+1, namn:k.namn, nivå:state.nivå[i], vikt:state.vikt[i]})) };
+  const alla = allaKriterier();
+  const data = { verktyg:'Autonomiutvärdering', datum:new Date().toISOString(), profil:state.profil,
+    viktadTotal:+viktadTotal().toFixed(3), anteckningar:$('anteckningar').value,
+    rapport:$('rapportText').textContent,
+    kriterier: alla.map((k, i) => ({nummer:i+1, namn:k.namn, kravtyp:k.kt, nivå:k.nivå, vikt:k.vikt, iRapport:k.inkludera, eget:!!k.extraId})) };
   const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
   const url = URL.createObjectURL(blob), a = document.createElement('a');
   a.href = url; a.download = 'autonomi-utvardering.json'; a.click();
@@ -248,10 +366,16 @@ $('fil').addEventListener('change', async () => {
   const f = $('fil').files[0]; if (!f) return;
   try {
     const d = JSON.parse(await f.text());
-    if (!Array.isArray(d.nivå) || d.nivå.length !== 12) throw new Error('Ogiltig fil');
-    state.nivå = d.nivå; state.vikt = d.vikt || Array(12).fill(2);
+    if (!Array.isArray(d.kriterier)) throw new Error('Ogiltig fil');
+    const std = d.kriterier.filter(k => !k.eget).slice(0, 12);
+    if (std.length !== 12) throw new Error('Filen måste innehålla 12 standardkriterier');
+    state.nivå = std.map(k => k.nivå || 0);
+    state.vikt = std.map(k => k.vikt || 2);
+    state.inkludera = std.map(k => k.iRapport !== false);
+    state.extra = d.kriterier.filter(k => k.eget).map(k => ({id:uid(), namn:k.namn, kt:k.kravtyp || 'funktion', frågor:[], nivå:k.nivå || 0, vikt:k.vikt || 2, inkludera:k.iRapport !== false}));
     state.profil = d.profil || 'egen'; $('profil').value = state.profil;
-    $('anteckningar').value = d.anteckningar || ''; spara(); bygg();
+    $('anteckningar').value = d.anteckningar || '';
+    spara(); byggKriterier(); bygg();
   } catch(e) { alert('Kunde inte läsa filen: ' + e.message); }
   $('fil').value = '';
 });
