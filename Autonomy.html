@@ -112,6 +112,12 @@ dialog select{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--li
     <label style="display:flex;flex-direction:column;gap:6px;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#aaa;margin-top:14px">Deltagare i utvärderingen (en per rad)
       <textarea id="deltagare" style="width:100%;min-height:60px;background:#1e1e1e;color:#eee;border:1px solid var(--line);border-radius:5px;padding:7px 9px"></textarea>
     </label>
+    <h2 style="margin:16px 0 8px">Sidor (flikar)</h2>
+    <div id="sidList"></div>
+    <div class="toolbar">
+      <input type="text" id="nySidaNamn" placeholder="Namn på sida" maxlength="30" style="background:#1e1e1e;border:1px solid var(--line);border-radius:5px;padding:7px 9px;color:#eee">
+      <button type="button" id="läggSida">+ Ny sida</button>
+    </div>
     <h2 style="margin:16px 0 8px">Sessioner</h2>
     <label style="display:flex;flex-direction:column;gap:6px;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#aaa">Sparade sessioner
       <select id="sessionSelect" style="width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--line);border-radius:5px;padding:7px 9px"></select>
@@ -160,6 +166,7 @@ dialog select{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--li
   </form>
 </dialog>
   <section aria-label="Utvärderingskriterier">
+    <div id="sidflikar" role="tablist" class="toolbar" style="margin-bottom:12px"></div>
     <div id="kriterier" class="kolumner"></div>
   </section>
   <section>
@@ -221,6 +228,20 @@ const SKALA = [
   {n:5, label:'Verklig'}
 ];
 const KATEGORI = ['funktion','funktion','robusthet','robusthet','funktion','robusthet','förtroende','robusthet','förtroende','förtroende','förtroende','förtroende'];
+function aktivSidaObj(){ return state.sidor.find(x => x.id === state.aktivSida) || state.sidor[0]; }
+function synligaKategorier(){ const sid = aktivSidaObj(); const ids = new Set(sid ? sid.kategorier : []); return state.kategorier.filter(k => ids.has(k.id)); }
+function byggSidor(){
+  const f = $('sidflikar'); if (!f) return;
+  f.innerHTML = '';
+  for (const sid of state.sidor) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = sid.id === state.aktivSida ? '' : 'ghost';
+    b.textContent = sid.namn;
+    b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(sid.id === state.aktivSida));
+    b.addEventListener('click', () => { state.aktivSida = sid.id; spara(); byggSidor(); byggKriterier(); bygg(); });
+    f.append(b);
+  }
+}
 function ktInfo(id){ const k = state.kategorier.find(x => x.id === id) || state.kategorier[0]; return k ? [k.namn, k.färg] : ['Funktion', '#00508C']; }
 const KRITERIER = [
   {namn:'Uppdragstuppfyllelse', frågor:['Uppdragsframgång över typiska scenarier, inte bara happy path','Kompletteringsgrad: partiella framgångar och återupptag av avbrutna uppgifter','Tids- och resurseffektivitet vs manuell drift och fastställda baslinjer']},
@@ -242,7 +263,8 @@ const PROFIL_VIKTER = {
   balanserad:[2,2,2,2,2,2,2,2,2,2,2,2],
   egen:      null
 };
-const state = {nivå:Array(12).fill(0), vikt:Array(12).fill(2), inkludera:Array(12).fill(true), extra:[], ordning:null, override:{}, borttagna:[], profil:'fysisk', kategorier:[{id:'funktion',namn:'Funktion',färg:'#00508C'},{id:'robusthet',namn:'Robusthet',färg:'#B3262D'},{id:'förtroende',namn:'Förtroende',färg:'#2E7D32'}], kommentar:Array(12).fill(''), deltagare:[]};
+const state = {nivå:Array(12).fill(0), vikt:Array(12).fill(2), inkludera:Array(12).fill(true), extra:[], ordning:null, override:{}, borttagna:[], profil:'fysisk', kategorier:[{id:'funktion',namn:'Funktion',färg:'#00508C'},{id:'robusthet',namn:'Robusthet',färg:'#B3262D'},{id:'förtroende',namn:'Förtroende',färg:'#2E7D32'}], kommentar:Array(12).fill(''), deltagare:[],
+  sidor:[{id:'alla', namn:'Alla', kategorier:['funktion','robusthet','förtroende']}], aktivSida:'alla'};
 const $ = id => document.getElementById(id);
 const behåll = 'autonomi-v1';
 try {
@@ -258,6 +280,13 @@ try {
     if (Array.isArray(sparad.kommentar) && sparad.kommentar.length === 12) state.kommentar = sparad.kommentar;
     if (Array.isArray(sparad.deltagare)) state.deltagare = sparad.deltagare.filter(Boolean);
     if (Array.isArray(sparad.deltagare)) $('deltagare').value = state.deltagare.join('\n');
+    if (Array.isArray(sparad.sidor) && sparad.sidor.length) {
+      state.sidor = sparad.sidor.filter(x => x && x.id && x.namn);
+      if (sparad.aktivSida && state.sidor.some(x => x.id === sparad.aktivSida)) state.aktivSida = sparad.aktivSida;
+    } else {
+      state.sidor = [{id:'alla', namn:'Alla', kategorier: state.kategorier.map(k => k.id)}];
+      state.aktivSida = 'alla';
+    }
     if (sparad.profil) state.profil = sparad.profil;
     if (sparad.anteckningar) $('anteckningar').value = sparad.anteckningar;
   }
@@ -286,7 +315,8 @@ function allaKriterier(){
 function byggKriterier(){
   const värd = $('kriterier'); värd.innerHTML = '';
   const kolumner = {};
-  for (const kat of state.kategorier) {
+  const synliga = new Set(synligaKategorier().map(k => k.id));
+  for (const kat of synligaKategorier()) {
     const kol = document.createElement('div'); kol.className = 'kolumn';
     const h = document.createElement('h3');
     const badge = document.createElement('span'); badge.className = 'krav-typ';
@@ -296,6 +326,7 @@ function byggKriterier(){
     kolumner[kat.id] = kol;
   }
   allaKriterier().forEach((k, i) => {
+    if (!synliga.has(k.kt)) return;
     const box = document.createElement('div');
     box.className = 'kriterium' + (k.inkludera ? '' : ' urval');
     box.dataset.key = k.key;
@@ -527,6 +558,7 @@ function renderKatList(){
       if (state.kategorier.length <= 1) { alert('Minst en kategori måste finnas kvar.'); return; }
       if (!confirm('Ta bort kategorin "' + kat.namn + '"? Kriterier i den flyttas till "' + state.kategorier[0].namn + '".')) return;
       state.kategorier = state.kategorier.filter(x => x.id !== kat.id);
+      for (const sid of state.sidor) sid.kategorier = sid.kategorier.filter(id => id !== kat.id);
       for (const e of state.extra) if (e.kt === kat.id) e.kt = state.kategorier[0].id;
       for (const i of Object.keys(state.override)) if (state.override[i].kt === kat.id) state.override[i].kt = state.kategorier[0].id;
       spara(); renderKatList(); fyllKtSelect(); byggKriterier(); bygg();
@@ -538,7 +570,10 @@ function renderKatList(){
 $('läggKat').addEventListener('click', () => {
   const namn = $('nyKatNamn').value.trim();
   if (!namn) return;
-  state.kategorier.push({id: uid(), namn, färg: $('nyKatFärg').value});
+  const nyId = uid();
+  state.kategorier.push({id: nyId, namn, färg: $('nyKatFärg').value});
+  const sid = aktivSidaObj();
+  if (sid && !sid.kategorier.includes(nyId)) sid.kategorier.push(nyId);
   $('nyKatNamn').value = '';
   spara(); renderKatList(); fyllKtSelect(); byggKriterier(); bygg();
 });
@@ -581,8 +616,51 @@ $('rensaData').addEventListener('click', () => {
   try { localStorage.removeItem(behåll); localStorage.removeItem(SESS_KEY); } catch(e) {}
   location.reload();
 });
+function renderSidList(){
+  const värd = $('sidList'); värd.innerHTML = '';
+  state.sidor.forEach(sid => {
+    const rad = document.createElement('div');
+    rad.style.cssText = 'border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin-bottom:8px';
+    const namn = document.createElement('input'); namn.type = 'text'; namn.value = sid.namn; namn.maxLength = 30;
+    namn.style.cssText = 'width:100%;background:#1e1e1e;border:1px solid var(--line);border-radius:5px;padding:6px 9px;color:#eee;margin-bottom:6px';
+    namn.setAttribute('aria-label', 'Sidnamn');
+    namn.addEventListener('change', () => { sid.namn = namn.value.trim() || sid.namn; spara(); byggSidor(); renderSidList(); });
+    rad.append(namn);
+    state.kategorier.forEach(kat => {
+      const lab = document.createElement('label');
+      lab.style.cssText = 'display:inline-flex;gap:5px;align-items:center;margin:0 10px 4px 0;font-size:12px;color:#bbb;cursor:pointer';
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = sid.kategorier.includes(kat.id);
+      cb.addEventListener('change', () => {
+        if (cb.checked && !sid.kategorier.includes(kat.id)) sid.kategorier.push(kat.id);
+        if (!cb.checked) sid.kategorier = sid.kategorier.filter(id => id !== kat.id);
+        spara(); byggKriterier(); bygg();
+      });
+      lab.append(cb, document.createTextNode(kat.namn));
+      rad.append(lab);
+    });
+    const bort = document.createElement('button'); bort.type = 'button'; bort.className = 'ghost'; bort.textContent = 'Ta bort sida';
+    bort.style.marginTop = '6px';
+    bort.addEventListener('click', () => {
+      if (state.sidor.length <= 1) { alert('Minst en sida måste finnas kvar.'); return; }
+      if (!confirm('Ta bort sidan "' + sid.namn + '"? Kategorierna finns kvar, bara fliken tas bort.')) return;
+      state.sidor = state.sidor.filter(x => x.id !== sid.id);
+      if (state.aktivSida === sid.id) state.aktivSida = state.sidor[0].id;
+      spara(); renderSidList(); byggSidor(); byggKriterier(); bygg();
+    });
+    rad.append(bort);
+    värd.append(rad);
+  });
+}
+$('läggSida').addEventListener('click', () => {
+  const namn = $('nySidaNamn').value.trim();
+  if (!namn) return;
+  state.sidor.push({id: uid(), namn, kategorier: []});
+  $('nySidaNamn').value = '';
+  spara(); renderSidList(); byggSidor();
+});
 $('kuggBtn').addEventListener('click', () => {
   renderKatList();
+  renderSidList();
   fyllSessioner();
   $('inställningar').showModal();
   $('kuggBtn').setAttribute('aria-expanded', 'true');
@@ -665,7 +743,7 @@ $('exportera').addEventListener('click', () => {
   const alla = allaKriterier();
   const data = { verktyg:'Autonomiutvärdering', datum:new Date().toISOString(), profil:state.profil,
     viktadTotal:+viktadTotal().toFixed(3), anteckningar:$('anteckningar').value,
-    ordning:state.ordning, override:state.override, borttagna:state.borttagna, kategorier:state.kategorier,
+    ordning:state.ordning, override:state.override, borttagna:state.borttagna, kategorier:state.kategorier, sidor:state.sidor, aktivSida:state.aktivSida,
     rapport:genereraRapport(),
     deltagare:state.deltagare,
     kriterier: alla.map((k, i) => ({nummer:i+1, namn:k.namn, kravtyp:k.kt, nivå:k.nivå, vikt:k.vikt, iRapport:k.inkludera, kommentar:k.kommentar || '', eget:!!k.extraId})) };
@@ -691,6 +769,7 @@ $('fil').addEventListener('change', async () => {
     if (d.override && typeof d.override === 'object') state.override = d.override;
     if (Array.isArray(d.borttagna)) state.borttagna = d.borttagna;
     if (Array.isArray(d.kategorier) && d.kategorier.length) state.kategorier = d.kategorier.filter(k => k && k.id && k.namn);
+    if (Array.isArray(d.sidor) && d.sidor.length) { state.sidor = d.sidor.filter(x => x && x.id && x.namn); state.aktivSida = d.aktivSida || state.sidor[0].id; }
     if (Array.isArray(d.deltagare)) { state.deltagare = d.deltagare.filter(Boolean); $('deltagare').value = state.deltagare.join('\n'); }
     state.profil = d.profil || 'egen'; $('profil').value = state.profil;
     $('anteckningar').value = d.anteckningar || '';
@@ -698,7 +777,7 @@ $('fil').addEventListener('change', async () => {
   } catch(e) { alert('Kunde inte läsa filen: ' + e.message); }
   $('fil').value = '';
 });
-byggKriterier(); bygg();
+byggSidor(); byggKriterier(); bygg();
 /* Pan: klicka på bakgrunden och dra för att flytta hela ytan */
 const vy = $('vy');
 let pan = null;
