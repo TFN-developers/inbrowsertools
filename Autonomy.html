@@ -13,6 +13,8 @@ body{margin:0;font:14px/1.5 "Segoe UI",Arial,sans-serif;background:var(--gray);c
 #vy.pannar{cursor:grabbing;user-select:none}
 header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:2px solid var(--orange);padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 header h1{margin:0;font-size:18px;color:var(--orange)}
+header #sidflikar{margin:0 0 0 8px;gap:6px}
+header #sidflikar button{padding:5px 10px;font-size:11px}
 header .sub{font-size:12px;color:#aaa}
 button,input,select{font:inherit}
 button{border:0;border-radius:5px;background:var(--orange);color:var(--gray);font-weight:700;padding:6px 11px;cursor:pointer}
@@ -97,6 +99,7 @@ dialog select{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--li
     <span class="meter"><span id="meterBredd"></span></span>
   </div>
   <span class="sub">femgradig skala · viktning per användningsfall · välj vad som ska ingå i rapporten</span>
+  <div id="sidflikar" role="tablist" class="toolbar"></div>
 </header>
 <dialog id="inställningar">
   <form method="dialog">
@@ -166,7 +169,6 @@ dialog select{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--li
   </form>
 </dialog>
   <section aria-label="Utvärderingskriterier">
-    <div id="sidflikar" role="tablist" class="toolbar" style="margin-bottom:12px"></div>
     <div id="kriterier" class="kolumner"></div>
   </section>
   <section>
