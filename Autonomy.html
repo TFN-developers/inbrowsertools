@@ -112,6 +112,18 @@ dialog select{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--li
     <label style="display:flex;flex-direction:column;gap:6px;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#aaa;margin-top:14px">Deltagare i utvärderingen (en per rad)
       <textarea id="deltagare" style="width:100%;min-height:60px;background:#1e1e1e;color:#eee;border:1px solid var(--line);border-radius:5px;padding:7px 9px"></textarea>
     </label>
+    <h2 style="margin:16px 0 8px">Sessioner</h2>
+    <label style="display:flex;flex-direction:column;gap:6px;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#aaa">Sparade sessioner
+      <select id="sessionSelect" style="width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--line);border-radius:5px;padding:7px 9px"></select>
+    </label>
+    <div class="toolbar">
+      <button type="button" id="sparaSession">Spara session</button>
+      <button type="button" id="laddaSession" class="ghost">Ladda session</button>
+      <button type="button" id="taBortSession" class="ghost">Ta bort session</button>
+    </div>
+    <div class="toolbar">
+      <button type="button" id="rensaData" class="ghost" style="background:#3a1414;color:#ff8080">Rensa all sparad data</button>
+    </div>
     <h2 style="margin:16px 0 8px">Kategorier (kravtyper)</h2>
     <div id="katList"></div>
     <div class="toolbar">
@@ -530,8 +542,48 @@ $('läggKat').addEventListener('click', () => {
   $('nyKatNamn').value = '';
   spara(); renderKatList(); fyllKtSelect(); byggKriterier(); bygg();
 });
+const SESS_KEY = 'autonomi-sessioner';
+function läsSessioner(){ try { return JSON.parse(localStorage.getItem(SESS_KEY)) || {}; } catch(e) { return {}; } }
+function fyllSessioner(){
+  const sel = $('sessionSelect'); sel.innerHTML = '';
+  const alla = läsSessioner();
+  const namn = Object.keys(alla).sort();
+  if (!namn.length) { const o = document.createElement('option'); o.value = ''; o.textContent = '(inga sparade sessioner)'; sel.append(o); return; }
+  for (const n of namn) { const o = document.createElement('option'); o.value = n; o.textContent = n + (alla[n].sparad ? ' · ' + alla[n].sparad.slice(0,16).replace('T',' ') : ''); sel.append(o); }
+}
+$('sparaSession').addEventListener('click', () => {
+  const n = prompt('Namn på session:', 'Session ' + new Date().toLocaleDateString('sv-SE'));
+  if (!n || !n.trim()) return;
+  const alla = läsSessioner();
+  alla[n.trim()] = {...state, anteckningar:$('anteckningar').value, sparad:new Date().toISOString()};
+  try { localStorage.setItem(SESS_KEY, JSON.stringify(alla)); } catch(e) { alert('Kunde inte spara: ' + e.message); return; }
+  fyllSessioner();
+});
+$('laddaSession').addEventListener('click', () => {
+  const n = $('sessionSelect').value;
+  if (!n) { alert('Välj en session först.'); return; }
+  const d = läsSessioner()[n];
+  if (!d) return;
+  if (!confirm('Ladda session "' + n + '"? Nuvarande osparade ändringar ersätts.')) return;
+  try { localStorage.setItem(behåll, JSON.stringify(d)); } catch(e) { alert('Kunde inte ladda: ' + e.message); return; }
+  location.reload();
+});
+$('taBortSession').addEventListener('click', () => {
+  const n = $('sessionSelect').value;
+  if (!n) return;
+  if (!confirm('Ta bort session "' + n + '"?')) return;
+  const alla = läsSessioner(); delete alla[n];
+  try { localStorage.setItem(SESS_KEY, JSON.stringify(alla)); } catch(e) {}
+  fyllSessioner();
+});
+$('rensaData').addEventListener('click', () => {
+  if (!confirm('Rensa ALL sparad data i webbläsaren (nuvarande utvärdering + alla sessioner)? Sidan laddas om.')) return;
+  try { localStorage.removeItem(behåll); localStorage.removeItem(SESS_KEY); } catch(e) {}
+  location.reload();
+});
 $('kuggBtn').addEventListener('click', () => {
   renderKatList();
+  fyllSessioner();
   $('inställningar').showModal();
   $('kuggBtn').setAttribute('aria-expanded', 'true');
 });
