@@ -203,12 +203,20 @@ dialog select{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--li
     <h2>Export</h2>
     <div class="toolbar">
       <button id="rapportBtn">📄 Generera rapport</button>
+      <button id="diagramBtn" class="ghost">📊 Spindeldiagram</button>
       <button id="exportera">Exportera JSON</button>
       <button id="importera" class="ghost">Importera JSON</button>
       <input type="file" id="fil" accept="application/json" hidden>
     </div>
   </section>
 </main>
+<dialog id="diagramDialog">
+  <form method="dialog">
+    <h2>Resultat per kategori (valda utvärderingar)</h2>
+    <svg id="radar" width="100%" viewBox="0 0 380 320" role="img" aria-label="Spindeldiagram över kategorier"></svg>
+    <div class="toolbar" style="margin-top:12px"><button class="ghost">Stäng</button></div>
+  </form>
+</dialog>
 <dialog id="rapportDialog">
   <form method="dialog">
     <h2>Rapport (valda utvärderingar)</h2>
@@ -741,6 +749,60 @@ $('kopieraRapport').addEventListener('click', async () => {
     setTimeout(() => $('kopieraRapport').textContent = 'Kopiera', 1500);
   } catch(e) { alert('Kunde inte kopiera: ' + e.message); }
 });
+$('diagramBtn').addEventListener('click', () => {
+  ritaRadar();
+  $('diagramDialog').showModal();
+});
+$('diagramDialog').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+function ritaRadar(){
+  const svg = $('radar'), W = 380, H = 320, cx = W/2, cy = H/2 + 14, R = 105;
+  const NS = 'http://www.w3.org/2000/svg';
+  svg.innerHTML = '';
+  const cats = state.kategorier;
+  const alla = allaKriterier().filter(k => k.inkludera);
+  const värde = kat => {
+    const ks = alla.filter(k => k.kt === kat.id);
+    if (!ks.length) return 0;
+    return ks.reduce((a, k) => a + k.nivå, 0) / ks.length;
+  };
+  const pt = (i, andel) => {
+    const a = -Math.PI/2 + i * 2*Math.PI / cats.length;
+    return [cx + R*andel*Math.cos(a), cy + R*andel*Math.sin(a)];
+  };
+  // ringar 1..5
+  for (let lvl = 1; lvl <= 5; lvl++) {
+    const poly = document.createElementNS(NS, 'polygon');
+    poly.setAttribute('points', cats.map((_, i) => pt(i, lvl/5).map(v => v.toFixed(1)).join(',')).join(' '));
+    poly.setAttribute('fill', 'none'); poly.setAttribute('stroke', '#444'); poly.setAttribute('stroke-width', '1');
+    svg.append(poly);
+  }
+  // axlar + etiketter + data
+  const punkter = [];
+  cats.forEach((kat, i) => {
+    const [x, y] = pt(i, 1);
+    const ax = document.createElementNS(NS, 'line');
+    ax.setAttribute('x1', cx); ax.setAttribute('y1', cy); ax.setAttribute('x2', x); ax.setAttribute('y2', y);
+    ax.setAttribute('stroke', '#555');
+    svg.append(ax);
+    const [tx, ty] = pt(i, 1.22);
+    const t = document.createElementNS(NS, 'text');
+    t.setAttribute('x', tx); t.setAttribute('y', ty); t.setAttribute('fill', kat.färg);
+    t.setAttribute('font-size', '12'); t.setAttribute('text-anchor', 'middle'); t.setAttribute('font-weight', '700');
+    t.textContent = kat.namn + ' (' + värde(kat).toFixed(1) + ')';
+    svg.append(t);
+    punkter.push(pt(i, värde(kat)/5).map(v => v.toFixed(1)).join(','));
+  });
+  const data = document.createElementNS(NS, 'polygon');
+  data.setAttribute('points', punkter.join(' '));
+  data.setAttribute('fill', '#FAB90055'); data.setAttribute('stroke', '#FAB900'); data.setAttribute('stroke-width', '2');
+  svg.append(data);
+  cats.forEach((kat, i) => {
+    const [x, y] = pt(i, värde(kat)/5);
+    const c = document.createElementNS(NS, 'circle');
+    c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', '4'); c.setAttribute('fill', kat.färg);
+    svg.append(c);
+  });
+}
 $('exportera').addEventListener('click', () => {
   const alla = allaKriterier();
   const data = { verktyg:'Autonomiutvärdering', datum:new Date().toISOString(), profil:state.profil,
