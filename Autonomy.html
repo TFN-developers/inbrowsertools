@@ -167,6 +167,17 @@ dialog select{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--li
         </tbody>
       </table>
       <p style="margin-top:8px">Nivå 3 vs 4 skiljs åt av sim-to-real-gapet: simulering fångar inte alla verkliga störningar (väder, sensorer, fördröjningar).</p>
+      <p style="margin-top:12px"><b>Alternativ tolkning – autonominivå enligt fordonsindustrin (SAE J3016):</b> samma 1–5 kan läsas som uppskattad autonomi snarare än bevisad funktion. Verktygets skala är bevisbaserad; Q-nivån är en uppskattning.</p>
+      <table class="skala-tabell">
+        <thead><tr><th>Nivå</th><th>Autonominivå (SAE J3016)</th><th>Innebörd</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>Q1 – Förarassistans</td><td>Systemet varnar eller ingriper kort (t.ex. nödbroms, filhållning)</td></tr>
+          <tr><td>2</td><td>Q2 – Partiell automation</td><td>Systemet styr både längs- och tvärled samtidigt; föraren övervakar hela tiden</td></tr>
+          <tr><td>3</td><td>Q3 – Villkorlig automation</td><td>Systemet kör själv i definierade miljöer; föraren måste ta över på begäran</td></tr>
+          <tr><td>4</td><td>Q4 – Hög automation</td><td>Ingen övertagande krävs inom definierad miljö (ODD)</td></tr>
+          <tr><td>5</td><td>Q5 – Full automation</td><td>Kör överallt och i alla förhållanden utan förare</td></tr>
+        </tbody>
+      </table>
         <div class="toolbar" style="margin-top:12px"><button class="ghost">Stäng</button></div>
   </form>
 </dialog>
