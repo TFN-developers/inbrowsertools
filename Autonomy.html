@@ -68,7 +68,7 @@ h2{font-size:16px;color:var(--orange);border-bottom:1px solid var(--line);paddin
 #kritDialog textarea{min-height:110px}
 #rapportVisa{background:#1e1e1e;border:1px solid var(--line);border-radius:6px;padding:12px;font:12px/1.6 Consolas,"Courier New",monospace;white-space:pre-wrap;max-height:50vh;overflow:auto;color:#ddd;margin:0}
 #hudScore{display:flex;align-items:center;gap:9px;margin-left:auto}
-#miniRadar{position:fixed;z-index:30;right:10px;bottom:10px;background:#292929ee;border:1px solid var(--line);border-radius:8px;padding:5px;cursor:pointer}
+#miniRadar{position:fixed;z-index:30;right:16px;bottom:30px;background:#292929ee;border:1px solid var(--line);border-radius:8px;padding:5px;cursor:pointer}
 #miniRadar svg{display:block;width:150px;height:130px}
 #hudScore .etikett{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#aaa}
 #hudScore .stort{font-size:20px;font-weight:800;color:var(--orange)}
@@ -404,9 +404,9 @@ function byggKriterier(){
         spara(); bygg();
       });
       const nivå = document.createElement('span'); nivå.className = 'nivå'; nivå.textContent = s.n;
-      const lbl = document.createElement('span'); lbl.textContent = s.label;
       const rr = document.createElement('span'); rr.className = 'rad-rad'; rr.append(rad, nivå);
-      lab.append(rr, lbl); skala.append(lab);
+      lab.title = s.n + ' – ' + s.label;
+      lab.append(rr); skala.append(lab);
     });
     const viktRad = document.createElement('div'); viktRad.className = 'vikt-row';
     viktRad.innerHTML = `<label>Vikt: <span class="vikt-värde">${k.vikt}</span></label>`;
