@@ -68,6 +68,8 @@ h2{font-size:16px;color:var(--orange);border-bottom:1px solid var(--line);paddin
 #kritDialog textarea{min-height:110px}
 #rapportVisa{background:#1e1e1e;border:1px solid var(--line);border-radius:6px;padding:12px;font:12px/1.6 Consolas,"Courier New",monospace;white-space:pre-wrap;max-height:50vh;overflow:auto;color:#ddd;margin:0}
 #hudScore{display:flex;align-items:center;gap:9px;margin-left:auto}
+#miniRadar{position:fixed;z-index:30;left:10px;bottom:10px;background:#292929ee;border:1px solid var(--line);border-radius:8px;padding:5px;cursor:pointer}
+#miniRadar svg{display:block;width:150px;height:130px}
 #hudScore .etikett{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#aaa}
 #hudScore .stort{font-size:20px;font-weight:800;color:var(--orange)}
 #hudScore .pct{font-weight:700;color:var(--orange);font-size:12px}
@@ -209,6 +211,7 @@ dialog select{width:100%;background:#1e1e1e;color:#eee;border:1px solid var(--li
       <input type="file" id="fil" accept="application/json" hidden>
     </div>
   </section>
+<div id="miniRadar" title="Resultat per kategori – klicka för stort diagram"><svg id="radarMini" viewBox="0 0 150 130" role="img" aria-label="Spindeldiagram per kategori"></svg></div>
 </main>
 <dialog id="diagramDialog">
   <form method="dialog">
@@ -498,6 +501,7 @@ function bygg(){
   $('totalProcent').textContent = t > 0 ? pct + ' %' : '–';
   $('meterBredd').style.width = pct + '%';
   $('hudScore').title = nivåText(t);
+  ritaRadar($('radarMini'), 150, 130, 45, false);
 }
 function appliceraProfil(){
   const p = PROFIL_VIKTER[state.profil];
@@ -750,12 +754,16 @@ $('kopieraRapport').addEventListener('click', async () => {
   } catch(e) { alert('Kunde inte kopiera: ' + e.message); }
 });
 $('diagramBtn').addEventListener('click', () => {
-  ritaRadar();
+  ritaRadar($('radar'), 380, 320, 105, true);
+  $('diagramDialog').showModal();
+});
+$('miniRadar').addEventListener('click', () => {
+  ritaRadar($('radar'), 380, 320, 105, true);
   $('diagramDialog').showModal();
 });
 $('diagramDialog').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
-function ritaRadar(){
-  const svg = $('radar'), W = 380, H = 320, cx = W/2, cy = H/2 + 14, R = 105;
+function ritaRadar(svg, W, H, R, etiketter){
+  const cx = W/2, cy = H/2 + (etiketter ? 14 : 0);
   const NS = 'http://www.w3.org/2000/svg';
   svg.innerHTML = '';
   const cats = state.kategorier;
@@ -784,12 +792,14 @@ function ritaRadar(){
     ax.setAttribute('x1', cx); ax.setAttribute('y1', cy); ax.setAttribute('x2', x); ax.setAttribute('y2', y);
     ax.setAttribute('stroke', '#555');
     svg.append(ax);
-    const [tx, ty] = pt(i, 1.22);
-    const t = document.createElementNS(NS, 'text');
-    t.setAttribute('x', tx); t.setAttribute('y', ty); t.setAttribute('fill', kat.färg);
-    t.setAttribute('font-size', '12'); t.setAttribute('text-anchor', 'middle'); t.setAttribute('font-weight', '700');
-    t.textContent = kat.namn + ' (' + värde(kat).toFixed(1) + ')';
-    svg.append(t);
+    if (etiketter) {
+      const [tx, ty] = pt(i, 1.22);
+      const t = document.createElementNS(NS, 'text');
+      t.setAttribute('x', tx); t.setAttribute('y', ty); t.setAttribute('fill', kat.färg);
+      t.setAttribute('font-size', '12'); t.setAttribute('text-anchor', 'middle'); t.setAttribute('font-weight', '700');
+      t.textContent = kat.namn + ' (' + värde(kat).toFixed(1) + ')';
+      svg.append(t);
+    }
     punkter.push(pt(i, värde(kat)/5).map(v => v.toFixed(1)).join(','));
   });
   const data = document.createElementNS(NS, 'polygon');
